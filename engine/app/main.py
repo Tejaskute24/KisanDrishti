@@ -76,9 +76,9 @@ def require_user(authorization: str | None = Header(default=None)) -> dict[str, 
         raise HTTPException(status_code=503, detail="JWT_PUBLIC_KEY is not configured")
     try:
         import base64
-        pub_der = base64.b64decode(settings.jwt_public_key)
-        from cryptography.hazmat.primitives.serialization import load_der_public_key
-        pub_key = load_der_public_key(pub_der)
+        pub_pem = base64.b64decode(settings.jwt_public_key)
+        from cryptography.hazmat.primitives.serialization import load_pem_public_key
+        pub_key = load_pem_public_key(pub_pem)
         payload = jwt.decode(token, pub_key, algorithms=["EdDSA"])
         return payload
     except Exception as exc:
@@ -190,6 +190,56 @@ def _load_active_registry_data(conn: psycopg.Connection, crop: str, ingredient: 
         use_source_as_on=use_as_on,
         ban_source_as_on=ban_as_on,
     )
+
+
+def _load_user_district(conn: psycopg.Connection, user_id: str) -> str | None:
+    with conn.cursor() as cur:
+        cur.execute("select district from app_user where id = %s", (str(user_id),))
+        row = cur.fetchone()
+    return row[0] if row and row[0] else None
+
+
+def _load_alerts(conn: psycopg.Connection, district: str | None, crop: str, today_iso: str) -> list[dict[str, Any]]:
+    if not district:
+        return []
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            select kind, body, source, issued_on, valid_to, url, is_sample
+            from bulletin
+            where lower(district) = lower(%s)
+              and (crop is null or lower(crop) = lower(%s))
+              and issued_on >= (%s::date - 7)
+              and (valid_to is null or valid_to >= %s::date)
+            order by issued_on desc
+            """,
+            (district, crop, today_iso, today_iso),
+        )
+        rows = cur.fetchall()
+    return [
+        {
+            "kind": r[0],
+            "text": r[1],
+            "source": r[2],
+            "issued_on": r[3].isoformat() if r[3] else None,
+            "valid_to": r[4].isoformat() if r[4] else None,
+            "url": r[5],
+            "is_sample": bool(r[6]),
+        }
+        for r in rows
+    ]
+
+
+def _load_contacts(conn: psycopg.Connection, district: str | None) -> list[dict[str, str]]:
+    if not district:
+        return []
+    with conn.cursor() as cur:
+        cur.execute(
+            "select name, phone, source_url from help_contact where lower(district) = lower(%s) order by name",
+            (district,),
+        )
+        rows = cur.fetchall()
+    return [{"name": r[0], "phone": r[1], "source_url": r[2]} for r in rows]
 
 
 @app.get("/health")
@@ -319,7 +369,6 @@ def ask_typed(
             tpl = load_templates(body.lang)
             with conn.cursor() as cur:
                 expires = datetime.now(timezone.utc) + timedelta(minutes=15)
-                import json
                 cur.execute(
                     """
                     insert into ask_session (user_id, slots, pending, expires_at)
@@ -366,9 +415,11 @@ def ask_typed(
             vid = str(cur.fetchone()[0])
             conn.commit()
 
+        district = _load_user_district(conn, str(user_id))
+        today_iso = get_today(settings).isoformat()
         payload = result.to_dict()
         payload["id"] = vid
-        payload["alerts"] = []
+        payload["alerts"] = _load_alerts(conn, district, crop, today_iso)
         spoken_text = render_verdict_speech(body.lang, payload)
 
         if result.status == "unknown":
@@ -377,7 +428,7 @@ def ask_typed(
                 "reason": result.reason,
                 "heard": product,
                 "verdict_id": vid,
-                "contacts": [],
+                "contacts": _load_contacts(conn, district),
                 "spoken_text": spoken_text,
                 "speech": {"audio_key": None},
             })
@@ -439,9 +490,10 @@ def revalidate(
 @app.post("/photo/packet")
 async def photo_packet(
     image: UploadFile = File(...),
-    _session_id: str | None = Form(default=None),
+    session_id: str | None = Form(default=None),
     _user: dict[str, Any] = Depends(require_user),
 ) -> dict[str, Any]:
+    _ = session_id
     data = await image.read(MAX_IMAGE_BYTES + 1)
     if len(data) > MAX_IMAGE_BYTES:
         raise HTTPException(status_code=413, detail="Image exceeds 5 MB limit")

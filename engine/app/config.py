@@ -4,9 +4,22 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 from datetime import date, datetime
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 KOLKATA = ZoneInfo("Asia/Kolkata")
+
+
+def _load_dotenv_if_present() -> None:
+    for candidate in (Path(__file__).resolve().parents[2] / ".env", Path(".env")):
+        if candidate.is_file():
+            for raw in candidate.read_text(encoding="utf-8").splitlines():
+                line = raw.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                k, v = line.split("=", 1)
+                os.environ.setdefault(k.strip(), v.strip())
+            break
 
 
 @dataclass(frozen=True)
@@ -23,6 +36,7 @@ class Settings:
 
 
 def load_settings() -> Settings:
+    _load_dotenv_if_present()
     speech_mode = os.getenv("SPEECH_MODE", "off").strip().lower()
     if speech_mode not in ("off", "remote"):
         speech_mode = "off"
