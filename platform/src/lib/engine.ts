@@ -1,4 +1,4 @@
-import type { PlatformConfig } from "../config.js";
+import type { PlatformConfig } from "./config.js";
 
 export interface RevalidationItem {
   verdict_id: string;

@@ -4,7 +4,7 @@ import { getToday, type PlatformConfig } from "../lib/config.js";
 import { getPool } from "../lib/db.js";
 import { revalidateVerdicts } from "../lib/engine.js";
 import { requireAuth, requireRole, type AuthenticatedRequest } from "../middleware/auth.js";
-import { calculateHarvest } from "../services/harvest.js";
+import { computeHarvest } from "../services/harvest.js";
 
 const patchMeSchema = z
   .object({
@@ -369,7 +369,7 @@ export async function computeSeasonHarvest(
   );
 
   if (rows.length === 0) {
-    return calculateHarvest([]);
+    return computeHarvest([]);
   }
 
   const reval = await revalidateVerdicts(config, rows.map((r) => r.verdict_id));
@@ -388,7 +388,7 @@ export async function computeSeasonHarvest(
     }
   }
 
-  return calculateHarvest(
+  return computeHarvest(
     rows.map((r) => {
       const check = byVerdict.get(r.verdict_id);
       return {
@@ -398,7 +398,7 @@ export async function computeSeasonHarvest(
         wait_days: check ? check.wait_days : r.wait_days,
         status: check ? check.status : r.status,
         corrected_at: r.corrected_at,
-        changed: check ? check.changed : null,
+        recheck_changed: check ? check.changed : null,
       };
     })
   );
