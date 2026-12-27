@@ -1,0 +1,94 @@
+id,match_key,name,status,details
+1,alachlor,Alachlor,banned,"( S.O. 3951 (E), dated 08.08.2018)"
+2,aldicarb,Aldicarb,banned,( S.O. 682 (E) dated 17th July 2001)
+3,aldrin,Aldrin,banned,
+4,benzenehexachloride,Benzene Hexachloride,banned,
+5,benomyl,Benomyl,banned,"( S.O 3951(E) dated 8th August, 2018)"
+6,calciumcyanide,Calcium Cyanide,banned,
+7,carbaryl,Carbaryl,banned,"( S.O 3951(E) dated 8th August, 2018)"
+8,chlorbenzilate,Chlorbenzilate,banned,( S.O. 682 (E) dated 17th July 2001)
+9,chlordane,Chlordane,banned,
+10,chlorofenvinphos,Chlorofenvinphos,banned,
+11,copperacetoarsenite,Copper Acetoarsenite,banned,
+12,diazinon,Diazinon,banned,"( S.O 3951(E) dated 8th August, 2018)"
+13,dibromochloropropane,Dibromochloropropane,banned,( S.O. 569 (E) dated 25th July 1989)
+14,dichlorvos,Dichlorovos,banned;banned_for_use_export_only,"( S.O. 3951 (E), dated 08.08.2018) | ( S.O. 1196 (E) dated 20th March 2020)"
+15,dicofol,Dicofol,banned,"( S.O. 4294(E) dated 3rd October, 2023)"
+16,dieldrin,Dieldrin,banned,( S.O. 682 (E) dated 17th July 2001)
+17,dinocap,Dinocap,banned,"( S.O. 4294(E) dated 3rd October, 2023)"
+18,endosulfan,Endosulfan,banned,"( ad-Interim order of the Supreme Court of India in the Writ Petition (Civil) No. 213 of 2011 dated 13th May, 2011 and finally disposed of dated 10th January, 2017)"
+19,endrin,Endrin,banned,
+20,ethylmercurychloride,Ethyl Mercury Chloride,banned,
+21,ethylparathion,Ethyl Parathion,banned,
+22,ethylenedibromide,Ethylene Dibromide,banned,( S.O. 682 (E) dated 17th July 2001)
+23,fenarimol,Fenarimol,banned,"( S.O 3951(E) dated 8th August, 2018)"
+24,fenthion,Fenthion,banned,"( S.O 3951(E) dated 8th August, 2018)"
+25,heptachlor,Heptachlor,banned,
+26,lindane,Lindane,banned,
+27,linuron,Linuron,banned,"( S.O 3951(E) dated 8th August, 2018)"
+28,maleichydrazide,Maleic Hydrazide,banned,( S.O. 682 (E) dated 17th July 2001)
+29,menazon,Menazon,banned,
+30,methomyl,Methomyl,banned,"( S.O. 4294(E) dated 3rd October, 2023)"
+31,methoxyethylmercurychloride,Methoxy Ethyl Mercury Chloride,banned,"( S.O 3951(E) dated 8th August, 2018)"
+32,methylparathion,Methyl Parathion,banned,"( S.O 3951(E) dated 8th August, 2018)"
+33,metoxuron,Metoxuron,banned,
+34,nitrofen,Nitrofen,banned,
+35,paraquatdimethylsulphate,Paraquat Dimethyl Sulphate,banned,
+36,pentachloronitrobenzene,Pentachloro Nitrobenzene,banned,( S.O. 569 (E) dated 25th July 1989)
+37,pentachlorophenol,Pentachlorophenol,banned,
+38,phenylmercuryacetate,Phenyl Mercury Acetate,banned,
+39,phorate,Phorate,banned;banned_for_use_export_only,"( S.O. 3951 (E), dated 08.08.2018) | ( S.O. 1196 (E) dated 20th March 2020)"
+40,phosphamidon,Phosphamidon,banned,"( S.O. 3951 (E), dated 08.08.2018)"
+41,sodiumcyanide,Sodium Cyanide,banned,"( banned for Insecticidal purpose only S.O 3951(E) dated 8th August, 2018)*"
+42,sodiummethanearsonate,Sodium Methane Arsonate,banned,
+43,tetradifon,Tetradifon,banned,
+44,thiometon,Thiometon,banned,"( S.O 3951(E) dated 8th August, 2018)"
+45,toxaphene,Toxaphene,banned,( S.O. 569 (E) dated 25th July 1989)
+46,triazophos,Triazophos,banned;banned_for_use_export_only,"( S.O. 3951 (E), dated 08.08.2018) | ( S.O. 1196 (E) dated 20th March 2020)"
+47,tridemorph,Tridemorph,banned,"( S.O 3951(E) dated 8th August, 2018)"
+48,trichloroaceticacid,Trichloro acetic acid,banned,( S.O. 682 (E) dated 17th July 2001)
+49,trichlorfon,Trichlorfon,banned,"( S.O. 3951 (E), dated 08.08.2018)"
+50,paraquatdichloride,Paraquat Dichloride,banned,(S.O. 5234(E) dated 22.09.2026)
+51,captafol,Captafol,banned_for_use_export_only;restricted,"( S.O. 679 (E) dated 17th July 2001) | The use of Captafol as foliar spray is banned. Captafol shall be used only as seed dresser. (S.O.569 (E) dated 25thJuly, 1989) The manufacture of Captafol 80 % powder for dry seed treatment (DS) is banned for use in the country except manufacture for export. (S.O.679 (E) dated 17thJuly, 2001)"
+52,nicotinsulfate,Nicotin Sulfate,banned_for_use_export_only,( S.O. 325 (E) dated 11th May 1992)
+53,dalapon,Dalapon,withdrawn,
+54,ferbam,Ferbam,withdrawn,
+55,formothion,Formothion,withdrawn,
+56,nickelchloride,Nickel Chloride,withdrawn,
+57,paradichlorobenzene,Paradichlorobenzene,withdrawn,
+58,simazine,Simazine,withdrawn,
+59,sirmate,Sirmate,withdrawn,(S.O. 2485 (E) dated 24th September 2014)
+60,warfarin,Warfarin,withdrawn,( S.O. 915 (E) dated 15th June 2006)
+61,245t,"2,4, 5-T",refused_registration,
+62,ammoniumsulphamate,Ammonium Sulphamate,refused_registration,
+63,azinphosethyl,Azinphos Ethyl,refused_registration,
+64,azinphosmethyl,Azinphos Methyl,refused_registration,
+65,binapacryl,Binapacryl,refused_registration,
+66,calciumarsenate,Calcium Arsenate,refused_registration,
+67,carbophenothion,Carbophenothion,refused_registration,
+68,chinomethionate,Chinomethionate,refused_registration,
+69,dicrotophos,Dicrotophos,refused_registration,
+70,epn,EPN,refused_registration,
+71,fentinacetate,Fentin Acetate,refused_registration,
+72,fentinhydroxide,Fentin Hydroxide,refused_registration,
+73,leadarsenate,Lead Arsenate,refused_registration,
+74,leptophos,Leptophos,refused_registration,
+75,mephosfolan,Mephosfolan,refused_registration,
+76,mevinphos,Mevinphos,refused_registration,
+77,thiodemetondisulfoton,Thiodemeton / Disulfoton,refused_registration,
+78,vamidothion,Vamidothion,refused_registration,
+79,aluminiumphosphide,Aluminium Phosphide,restricted,"The Pest Control Operations with Aluminium Phosphide may be undertaken only by Govt. /Govt. undertakings / Govt. Organizations / pest control operators under the strict supervision of Govt. Experts or experts whose expertise is approved by the Plant Protection Advisor to Govt. of India except 1Aluminium Phosphide 15 % 12 g tablet and 2Aluminum Phosphide 6 % tablet. [RC decision circular F No. 14-11(2)-CIR-II (Vol. II) dated 21- 09-1984 and G.S.R. 371(E) dated 20th may 1999]. 1Decision of 282nd RC held on 02-11-2007 and, 2Decision of 326th RC held on 15-02-2012. The production, marketing and use of Aluminium Phosphide tube packs with a capacity of 10 and 20 tablets of 3 g each of Aluminium Phosphide are banned completely. (S.O.677 (E) dated 17th July, 2001)"
+80,carbofuran,Carbofuran,restricted,"All other formulations of Carbofuran except Carbofuran three percent Encapsulated granule (CG) along with the crop labels may be stopped from use ( S.O. 4294(E) dated 3rd October, 2023)"
+81,chlorpyriphos,Chlorpyriphos,restricted,"Chlorpyriphos is banned for use in Ber, Citrus and Tobacco. ( S.O. 4294(E) dated 3rd October, 2023)"
+82,cypermethrin,Cypermethrin,restricted,"Cypermethrin 3% Smoke Generator is to be used only through Pest Control Operators and not allowed to be used by the General Public. [Order of Hon,ble High Court of Delhi in WP(C) 10052 of 2009 dated 1407- 2009 and LPA-429/2009 dated 08-09-2009]"
+83,dazomet,Dazomet,restricted,"The use of Dazomet is not permitted on Tea. (S.O.3006 (E) dated 31st Dec, 2008)"
+84,ddt,DDT,restricted,"The use of DDT for the domestic Public Health Programme is restricted up to 10,000 Metric Tonnes per annum, except in case of any major outbreak of epidemic. M/s Hindustan Insecticides Ltd., the sole manufacturer of DDT in the country may manufacture DDT for export to other countries for use in vector control for public health purpose. The export of DDT to Parties and State Non- Parties shall be strictly in accordance with the paragraph 2(b) article 3 of the Stockholm Convention on Persistent Organic Pollutants (POPs). (S.O.295 (E) dated 8th March, 2006) Use of DDT in Agriculture is withdrawn. In very special circumstances warranting the use of DDT for plant protection work, the state or central Govt. may purchase it directly from M/s Hindustan Insecticides Ltd. to be used under expert Governmental supervision. (S.O.378 (E) dated 26th May, 1989)"
+85,dimethoate,Dimethoate,restricted,"Dimethoate is banned for use in fruits and vegetables that are consumed as raw food items. ( S.O. 4294(E) dated 3rd October, 2023)"
+86,fenitrothion,Fenitrothion,restricted,"The use of Fenitrothion is banned in Agriculture except for locust control in scheduled desert area and public health. (S.O.706 (E) dated 03rd May, 2007)"
+87,malathion,Malathion,restricted,"Malathion is banned for use on Sorghum, Pea, Soybean, Castor, Sunflower, Bhindi, Brinjal, Cauliflower, Radish, Turnip, Tomato, Apple, Mango and Grape. ( S.O. 4294(E) dated 3rd October, 2023)"
+88,mancozeb,Mancozeb,restricted,"Mancozeb is banned for use on Guava, Jowar and Tapioca. ( S.O. 4294(E) dated 3rd October, 2023)"
+89,methylbromide,Methyl Bromide,restricted,"Methyl Bromide may be used only by Govt. /Govt. undertakings/Govt. Organizations / Pest control operators under the strict supervision of Govt. Experts or Experts whose expertise is approved by the Plant Protection Advisor. [G.S.R.371 (E) dated 20th May, 1999 and earlier RC decision]"
+90,monocrotophos,Monocrotophos,restricted,"Monocrotophos is banned for use on vegetables. (S.O.1482 (E) dated 10th Oct, 2005) 1) The use of Monocrotophos 36% SL formulation is to be discontinued and no new certificate of registration for its manufacture shall be issued after publication of S.O. 4294(E) dated 3rd October, 2023. 2) With an objective of providing alternatives of this formulation so that the farmers do not suffer losses due to non-availability of effective control against certain insect pests in specific crops, the label claims for other formulations of Monocrotophos may be extended in one-year period from the date of publication of S.O. 4294(E) dated 3rd October, 2023. 3) After this period, all the certificates of registration of Monocrotophos 36% SL will stand cancelled. Sale, distribution or use of Monocrotophos 36% SL shall be allowed only for clearance of existing stock till its expiry period. ( S.O. 4294(E) dated 3rd October, 2023)"
+91,oxyfluorfen,Oxyfluorfen,restricted,"Oxyfluorfen is banned for use on Potato and Groundnut. ( S.O. 4294(E) dated 3rd October, 2023)"
+92,quinalphos,Quinalphos,restricted,"Quinalphos is banned for use on Jute, Cardamom and Sorghum. ( S.O. 4294(E) dated 3rd October, 2023)"
+93,trifluralin,Trifluralin,restricted,"i. The Registration, import, manufacture, formulation, transport, sell and its all uses except use in wheat shall be prohibited and completely banned from 8th August, 2018. ii. A cautionary statement has to be incorporated in the label and leaflet that it is toxic to aquatic organism, hence should not be used near water bodies, aquaculture or pisciculture area. ( S.O 3951(E) dated 8th August, 2018)"

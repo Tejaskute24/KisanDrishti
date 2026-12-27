@@ -1,0 +1,13 @@
+{
+  "ask_pest": "Which pest are you targeting?",
+  "ask_formulation": "Which formulation do you have?",
+  "confirm_product": "Did you mean {ingredient}?",
+  "ask_packet_photo": "Please take a photo of the pesticide packet.",
+  "two_products": "Tank mix compatibility is not checked. Please check each product separately.",
+  "registered_with_wait": "{ingredient} ({formulation}) is registered for {crop}. Dose: {dose_text}. Waiting period: {wait_days} days.",
+  "registered_unknown_wait": "{ingredient} ({formulation}) is registered for {crop}. Dose: {dose_text}. Waiting period is unknown.",
+  "banned": "Do not spray {ingredient}. It is banned. See notification {ref}.",
+  "restricted": "Do not spray {ingredient}. It is restricted. See notification {ref}.",
+  "not_approved": "{ingredient} is not approved for {crop} in the verified list.",
+  "unknown": "I could not find a verified record for this product. Please ask KVK."
+}

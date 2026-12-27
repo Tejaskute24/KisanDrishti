@@ -1,0 +1,13 @@
+{
+  "ask_pest": "कोणती कीड आहे?",
+  "ask_formulation": "तुमच्याकडे कोणते फॉर्म्युलेशन आहे?",
+  "confirm_product": "तुम्हाला {ingredient} म्हणायचे आहे का?",
+  "ask_packet_photo": "कृपया औषधाच्या पाकिटाचा फोटो काढा.",
+  "two_products": "दोन औषधे एकत्र करण्याची तपासणी केली जात नाही. कृपया प्रत्येक औषध वेगळे तपासा.",
+  "registered_with_wait": "{ingredient} ({formulation}) {crop} साठी नोंदणीकृत आहे. मात्रा: {dose_text}. प्रतीक्षा कालावधी: {wait_days} दिवस.",
+  "registered_unknown_wait": "{ingredient} ({formulation}) {crop} साठी नोंदणीकृत आहे. मात्रा: {dose_text}. प्रतीक्षा कालावधी अज्ञात आहे.",
+  "banned": "{ingredient} फवारू नका. यावर बंदी आहे. सूचना {ref} पहा.",
+  "restricted": "{ingredient} फवारू नका. यावर निर्बंध आहेत. सूचना {ref} पहा.",
+  "not_approved": "पडताळणी केलेल्या यादीत {ingredient} हे {crop} साठी मंजूर नाही.",
+  "unknown": "या औषधाची पडताळणी केलेली नोंद सापडली नाही. कृपया KVK ला विचारा."
+}

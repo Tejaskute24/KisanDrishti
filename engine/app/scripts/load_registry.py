@@ -1,0 +1,125 @@
+"""CLI loader for verified CIB&RC registry CSV files into PostgreSQL.
+
+Refuses to load if the provided SHA-256 does not match the actual file hash.
+Never sets verified_at unless verified_by is present in the CSV row.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import os
+import sys
+from pathlib import Path
+
+import psycopg
+
+
+def sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def load_use_csv(
+    conn: psycopg.Connection,
+    csv_path: Path,
+    *,
+    as_on: str,
+    url: str,
+    expected_sha256: str,
+    activate: bool,
+) -> int:
+    actual_sha = sha256_file(csv_path)
+    if actual_sha.lower() != expected_sha256.lower():
+        raise ValueError(f"SHA-256 mismatch: expected {expected_sha256}, got {actual_sha}")
+
+    inserted = 0
+    with conn.cursor() as cur:
+        if activate:
+            cur.execute("update registry_source set active = false where list_kind = 'use' and active = true")
+        cur.execute(
+            """
+            insert into registry_source (list_kind, as_on, file_sha256, url, active)
+            values ('use', %s, %s, %s, %s)
+            on conflict (list_kind, file_sha256)
+            do update set active = excluded.active
+            returning id
+            """,
+            (as_on, actual_sha, url, activate),
+        )
+        source_id = cur.fetchone()[0]
+
+        with csv_path.open("r", encoding="utf-8", newline="") as f:
+            reader = csv.DictReader(f)
+            for row in reader:
+                verified_by = (row.get("verified_by") or "").strip() or None
+                verified_at = (row.get("verified_at") or "").strip() or None
+                if not verified_by:
+                    verified_at = None
+                wait_raw = (row.get("wait_days") or "").strip()
+                wait_days = int(wait_raw) if wait_raw != "" else None
+                cur.execute(
+                    """
+                    insert into registry_row (
+                        source_id, page, row_no, crop, pest, ingredient, formulation,
+                        percent, dose_ai_g_per_ha, dose_product_per_ha, dose_product_unit,
+                        dose_text, wait_days, verified_by, verified_at
+                    )
+                    values (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+                    on conflict (source_id, page, row_no, pest) do nothing
+                    """,
+                    (
+                        source_id,
+                        int(row["page"]),
+                        int(row["row_no"]),
+                        row["crop"].strip().lower(),
+                        row["pest"].strip().lower(),
+                        row["ingredient"].strip().lower(),
+                        row["formulation"].strip(),
+                        float(row["percent"]) if row.get("percent") else None,
+                        float(row["dose_ai_g_per_ha"]) if row.get("dose_ai_g_per_ha") else None,
+                        float(row["dose_product_per_ha"]) if row.get("dose_product_per_ha") else None,
+                        (row.get("dose_product_unit") or "").strip() or None,
+                        row["dose_text"].strip(),
+                        wait_days,
+                        verified_by,
+                        verified_at,
+                    ),
+                )
+                inserted += cur.rowcount
+    conn.commit()
+    return inserted
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Load verified registry CSV into PostgreSQL")
+    parser.add_argument("csv_path", type=Path)
+    parser.add_argument("--as-on", required=True, help="YYYY-MM-DD")
+    parser.add_argument("--url", required=True, help="Source URL")
+    parser.add_argument("--sha256", required=True, help="Expected 64-char SHA-256 hex")
+    parser.add_argument("--activate", action="store_true")
+    args = parser.parse_args()
+
+    db_url = os.environ.get("DATABASE_URL")
+    if not db_url:
+        print("DATABASE_URL is not set", file=sys.stderr)
+        return 1
+
+    with psycopg.connect(db_url) as conn:
+        count = load_use_csv(
+            conn,
+            args.csv_path,
+            as_on=args.as_on,
+            url=args.url,
+            expected_sha256=args.sha256,
+            activate=args.activate,
+        )
+    print(f"Loaded {count} registry_row records.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

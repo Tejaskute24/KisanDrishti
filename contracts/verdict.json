@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Verdict",
+  "type": "object",
+  "required": ["status", "reason", "crop", "pest", "ingredient", "formulation", "dose", "wait_days", "ban", "source"],
+  "properties": {
+    "id": { "type": ["string", "null"] },
+    "status": { "enum": ["banned", "restricted", "registered", "not_approved", "unknown"] },
+    "reason": {
+      "type": ["string", "null"],
+      "enum": [null, "not_in_registry", "ban_unchecked", "ban_list_incomplete", "crop_not_covered", "pest_unsure", "no_row"]
+    },
+    "crop": { "type": "string" },
+    "pest": { "type": ["string", "null"] },
+    "ingredient": { "type": ["string", "null"] },
+    "formulation": { "type": ["string", "null"] },
+    "dose": {
+      "type": ["object", "null"],
+      "properties": {
+        "text": { "type": "string" },
+        "ai_g_per_ha": { "type": ["number", "null"] },
+        "product_per_acre_approx": { "type": ["number", "null"] },
+        "unit": { "type": ["string", "null"] }
+      }
+    },
+    "wait_days": { "type": ["integer", "null"], "minimum": 0 },
+    "ban": {
+      "type": ["object", "null"],
+      "properties": {
+        "ref": { "type": ["string", "null"] },
+        "effective_on": { "type": ["string", "null"] },
+        "note": { "type": "string" },
+        "page": { "type": "integer" }
+      }
+    },
+    "source": {
+      "type": ["object", "null"],
+      "properties": {
+        "list": { "type": "string" },
+        "as_on": { "type": "string" },
+        "page": { "type": ["integer", "null"] },
+        "row": { "type": ["integer", "null"] }
+      }
+    },
+    "alerts": { "type": "array", "items": { "type": "object" } }
+  }
+}

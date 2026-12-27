@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Harvest",
+  "type": "object",
+  "required": ["status", "ready_after", "reason", "windows"],
+  "properties": {
+    "status": { "enum": ["no_sprays", "unknown", "dated"] },
+    "ready_after": { "type": ["string", "null"] },
+    "reason": {
+      "type": ["string", "null"],
+      "enum": [null, "unknown_wait", "not_registered", "since_banned", "label_changed", "recheck_unavailable"]
+    },
+    "windows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["spray_id", "ingredient", "sprayed_on", "wait_days", "ends_on"],
+        "properties": {
+          "spray_id": { "type": "string" },
+          "ingredient": { "type": ["string", "null"] },
+          "sprayed_on": { "type": "string" },
+          "wait_days": { "type": ["integer", "null"] },
+          "ends_on": { "type": ["string", "null"] }
+        }
+      }
+    }
+  }
+}
