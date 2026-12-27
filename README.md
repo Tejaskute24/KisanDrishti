@@ -1,4 +1,4 @@
-# Appsolutely — Backend
+# KisanDrishti (Appsolutely) — Backend
 
 Voice-first pesticide label check, spray logging, harvest readiness, and official bulletin relay backend.
 
