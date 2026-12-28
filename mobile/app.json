@@ -1,0 +1,13 @@
+{
+  "expo": {
+    "name": "KisanDrishti",
+    "slug": "kisandrishti",
+    "scheme": "kisandrishti",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "android": {
+      "package": "in.kisandrishti.app",
+      "permissions": ["RECORD_AUDIO", "CAMERA"]
+    }
+  }
+}

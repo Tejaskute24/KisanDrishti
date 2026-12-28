@@ -487,6 +487,55 @@ def revalidate(
     return _ok(out)
 
 
+@app.post("/ask/audio")
+async def ask_audio(
+    audio: UploadFile = File(...),
+    lang: str = Form(default="mr"),
+    season_id: UUID | None = Form(default=None),
+    crop: str | None = Form(default=None),
+    pest: str | None = Form(default=None),
+    session_id: UUID | None = Form(default=None),
+    user: dict[str, Any] = Depends(require_user),
+) -> dict[str, Any]:
+    if lang not in ("mr", "hi", "en"):
+        raise HTTPException(status_code=400, detail="Unsupported language")
+
+    allowed_wav_types = {"audio/wav", "audio/x-wav", "audio/wave"}
+    content_type = (audio.content_type or "").lower()
+    filename = (audio.filename or "").lower()
+    if content_type not in allowed_wav_types and not filename.endswith(".wav"):
+        raise HTTPException(status_code=400, detail="Only WAV audio is supported right now")
+
+    max_audio_bytes = 2 * 1024 * 1024
+    audio_bytes = await audio.read(max_audio_bytes + 1)
+    if len(audio_bytes) > max_audio_bytes:
+        raise HTTPException(status_code=413, detail="Audio exceeds 2 MB limit")
+    if not audio_bytes:
+        raise HTTPException(status_code=400, detail="Empty audio upload")
+
+    speech = get_speech()
+    if isinstance(speech, OffSpeechProvider):
+        raise HTTPException(status_code=503, detail="Speech service is off; please use typed /ask")
+
+    try:
+        transcript = await speech.transcribe(audio_bytes, lang)
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Speech service unavailable or timed out") from exc
+
+    if not transcript.text.strip() or transcript.confidence < 0.5:
+        raise HTTPException(status_code=400, detail="Audio unclear; please repeat or type your question")
+
+    req = AskJsonRequest(
+        text=transcript.text,
+        lang=lang,
+        season_id=season_id,
+        crop=crop,
+        pest=pest,
+        session_id=session_id,
+    )
+    return ask_typed(req, user)
+
+
 @app.post("/photo/packet")
 async def photo_packet(
     image: UploadFile = File(...),
