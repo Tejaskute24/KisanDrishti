@@ -9,6 +9,11 @@ import { createLotsRouter } from "./routes/lots.js";
 const config = loadConfig();
 export const app = express();
 
+const trustProxyHops = Number.parseInt(process.env.TRUST_PROXY_HOPS ?? "0", 10);
+if (Number.isInteger(trustProxyHops) && trustProxyHops > 0) {
+  app.set("trust proxy", trustProxyHops);
+}
+
 app.use(helmet());
 app.use(cors({ origin: config.webOrigin, credentials: true }));
 app.use(express.json({ limit: "1mb" }));
