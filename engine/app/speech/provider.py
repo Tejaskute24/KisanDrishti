@@ -1,8 +1,9 @@
 """Speech provider interface with `off` and `remote` implementations."""
 from __future__ import annotations
 
-from dataclasses import dataclass
 import hashlib
+from dataclasses import dataclass
+
 import httpx
 
 
@@ -21,7 +22,7 @@ class SpeechProvider:
 
 
 def tts_cache_key(lang: str, text: str, voice: str = "default") -> str:
-    return hashlib.sha256(f"{lang}|{text}|{voice}".encode("utf-8")).hexdigest()
+    return hashlib.sha256(f"{lang}|{text}|{voice}".encode()).hexdigest()
 
 
 class OffSpeechProvider(SpeechProvider):

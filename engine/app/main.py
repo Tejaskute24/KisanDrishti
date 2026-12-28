@@ -9,7 +9,16 @@ from uuid import UUID
 
 import jwt
 import psycopg
-from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, UploadFile
+from fastapi import (
+    Depends,
+    FastAPI,
+    File,
+    Form,
+    Header,
+    HTTPException,
+    Query,
+    UploadFile,
+)
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
@@ -707,18 +716,17 @@ def guidance(
     acres: float = Query(..., gt=0, lt=1000),
     _user: dict[str, Any] = Depends(require_user),
 ) -> dict[str, Any]:
-    with get_conn() as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                """
+    with get_conn() as conn, conn.cursor() as cur:
+        cur.execute(
+            """
                 select name, qty_per_acre, unit, source_name, page, url
                 from guidance
                 where lower(crop) = lower(%s) and verified_at is not null
                 order by name
                 """,
-                (crop,),
-            )
-            rows = cur.fetchall()
+            (crop,),
+        )
+        rows = cur.fetchall()
     if not rows:
         return _ok({"found": False, "items": []})
     items = [
@@ -739,10 +747,9 @@ def guidance(
 
 @app.get("/audio/{key}")
 def get_audio(key: str, _user: dict[str, Any] = Depends(require_user)) -> Response:
-    with get_conn() as conn:
-        with conn.cursor() as cur:
-            cur.execute("select audio, mime from tts_cache where key = %s", (key,))
-            row = cur.fetchone()
+    with get_conn() as conn, conn.cursor() as cur:
+        cur.execute("select audio, mime from tts_cache where key = %s", (key,))
+        row = cur.fetchone()
     if not row:
         raise HTTPException(status_code=404, detail="Audio not found")
     return Response(content=bytes(row[0]), media_type=row[1])

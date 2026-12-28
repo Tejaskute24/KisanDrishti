@@ -28,8 +28,8 @@ def _sample_row(**overrides) -> RegistryRowRecord:
         pest="stem_fly",
         ingredient="lambda-cyhalothrin",
         formulation="5% EC",
-        percent=Decimal("5"),
-        dose_ai_g_per_ha=Decimal("15"),
+        percent=Decimal(5),
+        dose_ai_g_per_ha=Decimal(15),
         dose_product_per_ha=None,
         dose_product_unit="ml",
         dose_text="15 g a.i./ha",
@@ -62,8 +62,8 @@ def _sample_ban(**overrides) -> BanRuleRecord:
 def test_dose_conversion_5_percent():
     res = compute_dose(
         dose_text="15 g a.i./ha",
-        ai_g_per_ha=Decimal("15"),
-        percent=Decimal("5"),
+        ai_g_per_ha=Decimal(15),
+        percent=Decimal(5),
         dose_product_per_ha=None,
         dose_product_unit="ml",
     )

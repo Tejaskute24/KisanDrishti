@@ -5,9 +5,9 @@ explicit yes/no confirmation by the farmer.
 """
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from difflib import SequenceMatcher
-from typing import Iterable
 
 
 @dataclass(frozen=True)
