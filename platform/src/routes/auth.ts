@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { Router, type Request, type Response } from "express";
+import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import {
   generateRandomToken,
@@ -42,6 +43,32 @@ const refreshSchema = z
 export function createAuthRouter(config: PlatformConfig): Router {
   const router = Router();
 
+  const rateLimitedBody = {
+    ok: false,
+    error: { code: "RATE_LIMITED", message: "Too many requests; please try again later" },
+  };
+  const deviceSignupLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    max: 5,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: rateLimitedBody,
+  });
+  const loginLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 5,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: rateLimitedBody,
+  });
+  const refreshLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 30,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: rateLimitedBody,
+  });
+
   async function issueTokenPair(userId: string, role: UserRole, familyId?: string) {
     const pool = getPool(config);
     const accessToken = await signAccessToken(config, { sub: userId, role });
@@ -57,7 +84,7 @@ export function createAuthRouter(config: PlatformConfig): Router {
     return { access_token: accessToken, refresh_token: refreshToken };
   }
 
-  router.post("/device", asyncHandler(async (req: Request, res: Response) => {
+  router.post("/device", deviceSignupLimiter, asyncHandler(async (req: Request, res: Response) => {
     const parsed = deviceSignupSchema.safeParse(req.body ?? {});
     if (!parsed.success) {
       res.status(400).json({ ok: false, error: { code: "VALIDATION", message: parsed.error.message } });
@@ -80,7 +107,7 @@ export function createAuthRouter(config: PlatformConfig): Router {
     });
   }));
 
-  router.post("/device/login", asyncHandler(async (req: Request, res: Response) => {
+  router.post("/device/login", loginLimiter, asyncHandler(async (req: Request, res: Response) => {
     const parsed = deviceLoginSchema.safeParse(req.body ?? {});
     if (!parsed.success) {
       res.status(400).json({ ok: false, error: { code: "VALIDATION", message: parsed.error.message } });
@@ -106,7 +133,7 @@ export function createAuthRouter(config: PlatformConfig): Router {
     res.json({ ok: true, data: { user_id: user.id, ...tokens } });
   }));
 
-  router.post("/login", asyncHandler(async (req: Request, res: Response) => {
+  router.post("/login", loginLimiter, asyncHandler(async (req: Request, res: Response) => {
     const parsed = emailLoginSchema.safeParse(req.body ?? {});
     if (!parsed.success) {
       res.status(400).json({ ok: false, error: { code: "VALIDATION", message: parsed.error.message } });
@@ -126,7 +153,7 @@ export function createAuthRouter(config: PlatformConfig): Router {
     res.json({ ok: true, data: { user_id: user.id, role: user.role, ...tokens } });
   }));
 
-  router.post("/refresh", asyncHandler(async (req: Request, res: Response) => {
+  router.post("/refresh", refreshLimiter, asyncHandler(async (req: Request, res: Response) => {
     const parsed = refreshSchema.safeParse(req.body ?? {});
     if (!parsed.success) {
       res.status(400).json({ ok: false, error: { code: "VALIDATION", message: parsed.error.message } });
