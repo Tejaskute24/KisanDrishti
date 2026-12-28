@@ -4,7 +4,7 @@ Voice-first pesticide label check, spray logging, harvest readiness, and officia
 
 ## Architecture
 
-- `db/migrations/` — Plain SQL PostgreSQL migrations (`001_registry.sql` – `008_bulletin_mpkv.sql`) with Row Level Security enabled on all public tables (21 tables).
+- `db/migrations/` — Plain SQL PostgreSQL migrations (`001_registry.sql` – `009_schema_migrations.sql`) with Row Level Security enabled on all public tables (22 tables incl. `schema_migrations`).
 - `contracts/` — Frozen JSON API response/request contract schemas.
 - `engine/` — FastAPI (Python) service:
   - `rules/verdict.py`: Pure verdict engine (banned → restricted → not_approved → registered → unknown).
@@ -13,7 +13,7 @@ Voice-first pesticide label check, spray logging, harvest readiness, and officia
   - `speech/`: `transcribe()` / `synthesise()` interface (`off` and `remote` modes).
   - `templates/`: Spoken sentence templates (`mr`, `hi`, `en`) + `number_check`.
   - `vision/`: Image validation (size, magic bytes, blur) and packet OCR stub/hook.
-  - `scripts/`: CLI loaders (`load_registry.py`, `load_bans_and_contacts.py`, `load_bulletins.py`).
+  - `scripts/`: CLI loaders (`apply_migrations.py`, `load_registry.py`, `load_bans_and_contacts.py`, `load_aliases.py`, `load_bulletins.py`).
   - Routes: `/health`, `/registry/check`, `/ask`, `/ask/audio`, `/photo/packet`, `/photo/crop`, `/guidance`, `/audio/{key}`, `/internal/revalidate`.
 - `platform/` — Node.js + Express (TypeScript strict) service:
   - EdDSA JWT auth, device signup/login, refresh token rotation with reuse revocation.
@@ -36,8 +36,13 @@ Voice-first pesticide label check, spray logging, harvest readiness, and officia
 
 ## Deployment
 
-- Platform API (Render): `https://kisandrishti-1.onrender.com`
+- Platform API (Render): `https://kisandrishti-1.onrender.com` (set `TRUST_PROXY_HOPS=1` on Render for per-IP rate limiting)
 - Engine API (Render): `uvicorn app.main:app --host 0.0.0.0 --port $PORT` (`SPEECH_MODE=off`, `DEMO_MODE=false`)
+
+## Test & Security Status
+
+- `engine/`: `python -m pytest -v` — **39 / 39 passed**
+- `platform/`: `npm test` — **12 / 12 passed** (`vitest v4.1.12`), `npm run build` (`tsc`) clean, `npm audit` — **0 vulnerabilities**
 
 ## Quick Start (Fresh Database, No Manual SQL)
 
