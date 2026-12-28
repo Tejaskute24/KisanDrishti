@@ -4,7 +4,7 @@ Voice-first pesticide label check, spray logging, harvest readiness, and officia
 
 ## Architecture
 
-- `db/migrations/` — Plain SQL PostgreSQL migrations (`001_registry.sql` – `007_lockdown.sql`) with Row Level Security enabled on all public tables.
+- `db/migrations/` — Plain SQL PostgreSQL migrations (`001_registry.sql` – `008_bulletin_mpkv.sql`) with Row Level Security enabled on all public tables (21 tables).
 - `contracts/` — Frozen JSON API response/request contract schemas.
 - `engine/` — FastAPI (Python) service:
   - `rules/verdict.py`: Pure verdict engine (banned → restricted → not_approved → registered → unknown).
@@ -13,21 +13,41 @@ Voice-first pesticide label check, spray logging, harvest readiness, and officia
   - `speech/`: `transcribe()` / `synthesise()` interface (`off` and `remote` modes).
   - `templates/`: Spoken sentence templates (`mr`, `hi`, `en`) + `number_check`.
   - `vision/`: Image validation (size, magic bytes, blur) and packet OCR stub/hook.
-  - Routes: `/health`, `/registry/check`, `/ask`, `/photo/packet`, `/photo/crop`, `/guidance`, `/audio/{key}`, `/internal/revalidate`.
+  - `scripts/`: CLI loaders (`load_registry.py`, `load_bans_and_contacts.py`, `load_bulletins.py`).
+  - Routes: `/health`, `/registry/check`, `/ask`, `/ask/audio`, `/photo/packet`, `/photo/crop`, `/guidance`, `/audio/{key}`, `/internal/revalidate`.
 - `platform/` — Node.js + Express (TypeScript strict) service:
   - EdDSA JWT auth, device signup/login, refresh token rotation with reuse revocation.
   - Fields, crop seasons, spray logs with server-side harvest date calculation & engine revalidation.
   - Alerts, notices, help contacts, lots, lot sharing/consent, organisation views, `DELETE /me`.
+- `mobile/` — Expo (React Native) farmer app foundation (theme tokens, i18n `mr`/`hi`/`en`, session state machine, `expo-speech`).
+- `web/` — Next.js dashboard foundation (Web Speech API helper).
+- `speech_local/` — Optional local `faster-whisper` STT server scaffold (`127.0.0.1` only).
+
+## Database & Verified Data Status (Supabase)
+
+- Migrations `001`–`008` applied; RLS enabled on all 21 public tables.
+- `registry_source`:
+  - `banned` (`as_on=2026-10-31`, `active=true`, `ban_list_complete=true`) — **93** verified `ban_rule` rows.
+  - `use` (`as_on=2026-09-30`, `active=true`) — **163** verified `registry_row` rows (`soybean` & `onion`, verified against the 3 CIB&RC MUP PDFs).
+- `crop_coverage`: `soybean` and `onion` marked `complete=true`.
+- `help_contact`: **17** KVK contact rows.
+- `bulletin`: **3** rows loaded (expired; original dates preserved).
+- Seeded demo organisations: `Sample FPO Nashik`, `Sample Buyer Agri`.
+
+## Deployment
+
+- Platform API (Render): `https://kisandrishti-1.onrender.com`
+- Engine API (Render): `uvicorn app.main:app --host 0.0.0.0 --port $PORT` (`SPEECH_MODE=off`, `DEMO_MODE=false`)
 
 ## Quick Start
 
 1. Copy `.env.example` to `.env` and fill in your values.
-2. Apply SQL migrations `001`–`007` to PostgreSQL.
+2. Apply SQL migrations `001`–`008` to PostgreSQL.
 3. Engine:
    ```bash
    cd engine
    pip install -r requirements.txt
-   pytest
+   python -m pytest -v
    uvicorn app.main:app --reload --port 8000
    ```
 4. Platform:
