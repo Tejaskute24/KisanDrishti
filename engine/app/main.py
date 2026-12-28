@@ -42,6 +42,38 @@ app = FastAPI(title="Appsolutely Engine", version="0.1.0")
 settings: Settings = load_settings()
 
 
+_YES_WORDS = {"yes", "हो", "होय", "हां", "हाँ"}
+_NO_WORDS = {"no", "नाही", "नहीं"}
+
+
+def _parse_yes_no(answer: str | None) -> str | None:
+    if not answer:
+        return None
+    cleaned = "".join(ch for ch in answer.strip().lower() if ch not in "?,.:;!()[]\"' ").strip()
+    if cleaned in _YES_WORDS:
+        return "yes"
+    if cleaned in _NO_WORDS:
+        return "no"
+    return None
+
+
+def _confirm_prompt(lang: str, candidate: str) -> tuple[str, list[dict[str, str]]]:
+    if lang == "mr":
+        return f"तुम्हाला {candidate} म्हणायचे आहे का?", [
+            {"id": "yes", "label": "हो"},
+            {"id": "no", "label": "नाही"},
+        ]
+    if lang == "hi":
+        return f"क्या आपका मतलब {candidate} है?", [
+            {"id": "yes", "label": "हाँ"},
+            {"id": "no", "label": "नहीं"},
+        ]
+    return f"Did you mean {candidate}?", [
+        {"id": "yes", "label": "Yes"},
+        {"id": "no", "label": "No"},
+    ]
+
+
 def _ok(data: Any) -> dict[str, Any]:
     return {"ok": True, "data": data}
 
@@ -397,15 +429,27 @@ def ask_typed(
                 elif pending == "formulation" and body.answer:
                     formulation = body.answer
                 elif pending == "confirm" and body.answer:
-                    if body.answer.lower() == "yes":
+                    yn = _parse_yes_no(body.answer)
+                    if yn == "yes":
                         product = slots.get("candidate", product)
-                    else:
+                    elif yn == "no":
                         return _ok({
                             "type": "question",
                             "session_id": str(body.session_id),
                             "ask": "packet_photo",
                             "prompt": load_templates(body.lang).get("ask_packet_photo", "Please take a photo of the packet."),
                             "choices": [{"id": "skip", "label": "Skip"}],
+                            "speech": {"audio_key": None},
+                        })
+                    else:
+                        cand = slots.get("candidate", product)
+                        prompt, choices = _confirm_prompt(body.lang, cand)
+                        return _ok({
+                            "type": "question",
+                            "session_id": str(body.session_id),
+                            "ask": "confirm",
+                            "prompt": prompt,
+                            "choices": choices,
                             "speech": {"audio_key": None},
                         })
         elif body.season_id and not crop:
@@ -460,16 +504,27 @@ def ask_typed(
                             values (%s, %s::jsonb, 'confirm', %s)
                             returning id
                             """,
-                            (str(user_id), json.dumps({"crop": crop, "product": product, "candidate": cand, "pest": pest}), expires),
+                            (
+                                str(user_id),
+                                json.dumps({
+                                    "crop": crop,
+                                    "product": product,
+                                    "candidate": cand,
+                                    "pest": pest,
+                                    "formulation": formulation,
+                                }),
+                                expires,
+                            ),
                         )
                         sid = str(cur.fetchone()[0])
                         conn.commit()
+                    prompt, choices = _confirm_prompt(body.lang, cand)
                     return _ok({
                         "type": "question",
                         "session_id": sid,
                         "ask": "confirm",
-                        "prompt": f"Did you mean {cand}?",
-                        "choices": [{"id": "yes", "label": "Yes"}, {"id": "no", "label": "No"}],
+                        "prompt": prompt,
+                        "choices": choices,
                         "speech": {"audio_key": None},
                     })
 
