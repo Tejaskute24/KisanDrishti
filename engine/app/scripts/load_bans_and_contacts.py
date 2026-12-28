@@ -13,7 +13,44 @@ import psycopg
 
 from app.matching.matcher import canonical_ingredient
 
+REPO_ROOT = Path(__file__).resolve().parents[3]
+
+CROP_SYNONYMS: dict[str, str] = {
+    "jowar": "sorghum",
+    "bhindi": "okra",
+}
+
 NOTIFICATION_REF_RE = re.compile(r"\b(?:S\.O\.|G\.S\.R\.|SO|GSR)\s*\d+(?:\s*\([A-Z]\))?", re.IGNORECASE)
+
+
+def normalize_crop(name: str) -> str:
+    cleaned = (name or "").strip().lower()
+    return CROP_SYNONYMS.get(cleaned, cleaned)
+
+
+def combined_sha256(bans_path: Path, restricted_crops_path: Path | None) -> str:
+    h = hashlib.sha256()
+    h.update(bans_path.read_bytes())
+    if restricted_crops_path and restricted_crops_path.exists():
+        h.update(b"|")
+        h.update(restricted_crops_path.read_bytes())
+    return h.hexdigest()
+
+
+def read_restricted_crops(csv_path: Path | None) -> dict[str, list[str]]:
+    if not csv_path or not csv_path.exists():
+        return {}
+    mapping: dict[str, list[str]] = {}
+    with csv_path.open("r", encoding="utf-8-sig", newline="") as f:
+        for row in csv.DictReader(f):
+            ing = canonical_ingredient(row.get("ingredient") or "")
+            crop = normalize_crop(row.get("crop") or "")
+            if not ing or not crop:
+                continue
+            mapping.setdefault(ing, [])
+            if crop not in mapping[ing]:
+                mapping[ing].append(crop)
+    return mapping
 
 
 def _extract_notification_ref(details: str) -> str | None:
@@ -24,14 +61,15 @@ def _extract_notification_ref(details: str) -> str | None:
 def _load_dotenv_if_needed() -> None:
     if os.environ.get("DATABASE_URL"):
         return
-    env_path = Path(".env")
-    if not env_path.exists():
-        return
-    for line in env_path.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if line and not line.startswith("#") and "=" in line:
-            k, v = line.split("=", 1)
-            os.environ.setdefault(k.strip(), v.strip())
+    for env_path in (REPO_ROOT / ".env", Path(".env")):
+        if not env_path.exists():
+            continue
+        for line in env_path.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                k, v = line.split("=", 1)
+                os.environ.setdefault(k.strip(), v.strip())
+        break
 
 
 def sha256_file(path: Path) -> str:
@@ -42,8 +80,16 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-def load_bans(conn: psycopg.Connection, csv_path: Path, *, as_on: str, url: str) -> int:
-    digest = sha256_file(csv_path)
+def load_bans(
+    conn: psycopg.Connection,
+    csv_path: Path,
+    *,
+    as_on: str,
+    url: str,
+    restricted_crops_path: Path | None = None,
+) -> int:
+    digest = combined_sha256(csv_path, restricted_crops_path)
+    crop_map = read_restricted_crops(restricted_crops_path)
     count = 0
     with conn.cursor() as cur:
         cur.execute("update registry_source set active = false where list_kind = 'banned' and active = true")
@@ -65,24 +111,32 @@ def load_bans(conn: psycopg.Connection, csv_path: Path, *, as_on: str, url: str)
                 ingredient = canonical_ingredient(row["name"])
                 note = (row.get("details") or row["status"]).strip()
                 notif_ref = _extract_notification_ref(note)
-                cur.execute(
-                    """
-                    select 1 from ban_rule
-                    where source_id = %s and lower(ingredient) = %s and crop is null and status = %s
-                    limit 1
-                    """,
-                    (source_id, ingredient, status),
+                target_crops: list[str | None] = (
+                    list(crop_map[ingredient])
+                    if status == "restricted" and ingredient in crop_map
+                    else [None]
                 )
-                if cur.fetchone():
-                    continue
-                cur.execute(
-                    """
-                    insert into ban_rule (source_id, ingredient, crop, status, notification_ref, note, page, verified_at)
-                    values (%s, %s, null, %s, %s, %s, %s, now())
-                    """,
-                    (source_id, ingredient, status, notif_ref, note, idx),
-                )
-                count += 1
+                for crop in target_crops:
+                    cur.execute(
+                        """
+                        select 1 from ban_rule
+                        where source_id = %s and lower(ingredient) = %s
+                          and ((crop is null and %s::text is null) or lower(crop) = lower(%s))
+                          and status = %s
+                        limit 1
+                        """,
+                        (source_id, ingredient, crop, crop, status),
+                    )
+                    if cur.fetchone():
+                        continue
+                    cur.execute(
+                        """
+                        insert into ban_rule (source_id, ingredient, crop, status, notification_ref, note, page, verified_at)
+                        values (%s, %s, %s, %s, %s, %s, %s, now())
+                        """,
+                        (source_id, ingredient, crop, status, notif_ref, note, idx),
+                    )
+                    count += 1
     conn.commit()
     return count
 
@@ -120,8 +174,9 @@ def load_contacts(conn: psycopg.Connection, csv_path: Path) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--bans", type=Path, default=Path("data/registry/banned_restricted.csv"))
-    parser.add_argument("--contacts", type=Path, default=Path("data/registry/kvk_contacts.csv"))
+    parser.add_argument("--bans", type=Path, default=REPO_ROOT / "data" / "registry" / "banned_restricted.csv")
+    parser.add_argument("--restricted-crops", type=Path, default=REPO_ROOT / "data" / "registry" / "restricted_crops.csv")
+    parser.add_argument("--contacts", type=Path, default=REPO_ROOT / "data" / "registry" / "kvk_contacts.csv")
     parser.add_argument("--as-on", default="2026-10-31")
     parser.add_argument("--url", default="https://ppqs.gov.in")
     args = parser.parse_args()
@@ -133,7 +188,13 @@ def main() -> int:
         return 1
 
     with psycopg.connect(db_url) as conn:
-        b = load_bans(conn, args.bans, as_on=args.as_on, url=args.url)
+        b = load_bans(
+            conn,
+            args.bans,
+            as_on=args.as_on,
+            url=args.url,
+            restricted_crops_path=args.restricted_crops,
+        )
         c = load_contacts(conn, args.contacts)
     print(f"Loaded {b} ban_rule rows and {c} help_contact rows.")
     return 0
