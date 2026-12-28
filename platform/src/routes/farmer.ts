@@ -47,7 +47,7 @@ export function createFarmerRouter(config: PlatformConfig): Router {
   const router = Router();
   const auth = requireAuth(config);
 
-  router.get("/me", auth, async (req: AuthenticatedRequest, res: Response) => {
+  router.get("/me", auth, asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const pool = getPool(config);
     const { rows } = await pool.query(
       `select id, role, lang, district, email, created_at from app_user where id = $1`,
@@ -58,9 +58,9 @@ export function createFarmerRouter(config: PlatformConfig): Router {
       return;
     }
     res.json({ ok: true, data: rows[0] });
-  });
+  }));
 
-  router.patch("/me", auth, async (req: AuthenticatedRequest, res: Response) => {
+  router.patch("/me", auth, asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const parsed = patchMeSchema.safeParse(req.body ?? {});
     if (!parsed.success) {
       res.status(400).json({ ok: false, error: { code: "VALIDATION", message: parsed.error.message } });
@@ -76,13 +76,13 @@ export function createFarmerRouter(config: PlatformConfig): Router {
       [req.user!.id, parsed.data.lang ?? null, parsed.data.district ?? null]
     );
     res.json({ ok: true, data: rows[0] });
-  });
+  }));
 
-  router.delete("/me", auth, requireRole("farmer"), async (req: AuthenticatedRequest, res: Response) => {
+  router.delete("/me", auth, requireRole("farmer"), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const pool = getPool(config);
     await pool.query(`delete from app_user where id = $1`, [req.user!.id]);
     res.json({ ok: true, data: { deleted: true } });
-  });
+  }));
 
   router.get("/fields", auth, requireRole("farmer"), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const pool = getPool(config);
@@ -106,7 +106,7 @@ export function createFarmerRouter(config: PlatformConfig): Router {
     res.json({ ok: true, data });
   }));
 
-  router.post("/fields", auth, requireRole("farmer"), async (req: AuthenticatedRequest, res: Response) => {
+  router.post("/fields", auth, requireRole("farmer"), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const parsed = createFieldSchema.safeParse(req.body ?? {});
     if (!parsed.success) {
       res.status(400).json({ ok: false, error: { code: "VALIDATION", message: parsed.error.message } });
@@ -122,7 +122,7 @@ export function createFarmerRouter(config: PlatformConfig): Router {
       ok: true,
       data: { ...rows[0], area_acres: Number(rows[0].area_acres), season: null },
     });
-  });
+  }));
 
   router.post("/fields/:id/seasons", auth, requireRole("farmer"), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     if (!uuidSchema.safeParse(req.params.id).success) {
@@ -298,7 +298,7 @@ export function createFarmerRouter(config: PlatformConfig): Router {
     res.json({ ok: true, data: { alerts: alertsRes.rows, notices: noticesRes.rows } });
   }));
 
-  router.get("/help", auth, requireRole("farmer"), async (req: AuthenticatedRequest, res: Response) => {
+  router.get("/help", auth, requireRole("farmer"), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const pool = getPool(config);
     const userRes = await pool.query<{ district: string | null }>(
       `select district from app_user where id = $1`,
@@ -314,9 +314,9 @@ export function createFarmerRouter(config: PlatformConfig): Router {
       [district]
     );
     res.json({ ok: true, data: rows });
-  });
+  }));
 
-  router.post("/memberships", auth, requireRole("farmer"), async (req: AuthenticatedRequest, res: Response) => {
+  router.post("/memberships", auth, requireRole("farmer"), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const parsed = joinMembershipSchema.safeParse(req.body ?? {});
     if (!parsed.success) {
       res.status(400).json({ ok: false, error: { code: "VALIDATION", message: parsed.error.message } });
@@ -337,9 +337,9 @@ export function createFarmerRouter(config: PlatformConfig): Router {
       [org.id, req.user!.id]
     );
     res.status(201).json({ ok: true, data: { org_id: org.id, name: org.name, kind: org.kind } });
-  });
+  }));
 
-  router.get("/memberships", auth, requireRole("farmer"), async (req: AuthenticatedRequest, res: Response) => {
+  router.get("/memberships", auth, requireRole("farmer"), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const pool = getPool(config);
     const { rows } = await pool.query(
       `select o.id as org_id, o.name, o.kind
@@ -350,7 +350,7 @@ export function createFarmerRouter(config: PlatformConfig): Router {
       [req.user!.id]
     );
     res.json({ ok: true, data: rows });
-  });
+  }));
 
   return router;
 }

@@ -35,7 +35,7 @@ export function createLotsRouter(config: PlatformConfig): Router {
   const router = Router();
   const auth = requireAuth(config);
 
-  router.post("/lots", auth, requireRole("farmer"), async (req: AuthenticatedRequest, res: Response) => {
+  router.post("/lots", auth, requireRole("farmer"), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const parsed = createLotSchema.safeParse(req.body ?? {});
     if (!parsed.success) {
       res.status(400).json({ ok: false, error: { code: "VALIDATION", message: parsed.error.message } });
@@ -84,9 +84,9 @@ export function createLotsRouter(config: PlatformConfig): Router {
       ok: true,
       data: { ...rows[0], quantity_kg: Number(rows[0].quantity_kg), shares: [] },
     });
-  });
+  }));
 
-  router.get("/lots", auth, requireRole("farmer"), async (req: AuthenticatedRequest, res: Response) => {
+  router.get("/lots", auth, requireRole("farmer"), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const pool = getPool(config);
     const { rows } = await pool.query(
       `select id, season_id, quantity_kg, declaration, created_at
@@ -97,7 +97,7 @@ export function createLotsRouter(config: PlatformConfig): Router {
       ok: true,
       data: rows.map((r) => ({ ...r, quantity_kg: Number(r.quantity_kg) })),
     });
-  });
+  }));
 
   router.post("/lots/:id/share", auth, requireRole("farmer"), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     if (!uuidSchema.safeParse(req.params.id).success) {
@@ -154,7 +154,7 @@ export function createLotsRouter(config: PlatformConfig): Router {
     res.json({ ok: true, data: { lot_id: req.params.id, org_id: req.params.orgId, revoked: true } });
   }));
 
-  router.get("/org/me", auth, requireRole("fpo", "buyer"), async (req: AuthenticatedRequest, res: Response) => {
+  router.get("/org/me", auth, requireRole("fpo", "buyer"), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const pool = getPool(config);
     const { rows } = await pool.query(
       `select o.id, o.name, o.kind, o.plan, o.join_code
@@ -169,9 +169,9 @@ export function createLotsRouter(config: PlatformConfig): Router {
       return;
     }
     res.json({ ok: true, data: rows[0] });
-  });
+  }));
 
-  router.get("/org/members", auth, requireRole("fpo"), async (req: AuthenticatedRequest, res: Response) => {
+  router.get("/org/members", auth, requireRole("fpo"), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const pool = getPool(config);
     const { rows } = await pool.query(
       `select left(u.id::text, 8) as label, u.district, u.created_at as joined_at
@@ -183,7 +183,7 @@ export function createLotsRouter(config: PlatformConfig): Router {
       [req.user!.id]
     );
     res.json({ ok: true, data: rows });
-  });
+  }));
 
   async function batchComputeSeasonHarvests(
     pool: ReturnType<typeof getPool>,
@@ -302,7 +302,11 @@ export function createLotsRouter(config: PlatformConfig): Router {
     res.json({ ok: true, data: out });
   }));
 
-  router.get("/org/lots/:id", auth, requireRole("fpo", "buyer"), async (req: AuthenticatedRequest, res: Response) => {
+  router.get("/org/lots/:id", auth, requireRole("fpo", "buyer"), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    if (!uuidSchema.safeParse(req.params.id).success) {
+      res.status(400).json({ ok: false, error: { code: "VALIDATION", message: "Invalid lot id" } });
+      return;
+    }
     const pool = getPool(config);
     const today = getToday(config);
     const { rows } = await pool.query(
@@ -345,7 +349,7 @@ export function createLotsRouter(config: PlatformConfig): Router {
         },
       },
     });
-  });
+  }));
 
   router.get("/org/summary", auth, requireRole("fpo", "buyer"), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const pool = getPool(config);
