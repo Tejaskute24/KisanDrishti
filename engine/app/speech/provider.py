@@ -1,4 +1,5 @@
 """Speech provider interface with `off` and `remote` implementations."""
+
 from __future__ import annotations
 
 import hashlib
@@ -17,7 +18,9 @@ class SpeechProvider:
     async def transcribe(self, audio_bytes: bytes, lang: str) -> TranscriptResult:
         raise NotImplementedError
 
-    async def synthesise(self, text: str, lang: str, voice: str = "default") -> bytes | None:
+    async def synthesise(
+        self, text: str, lang: str, voice: str = "default"
+    ) -> bytes | None:
         raise NotImplementedError
 
 
@@ -29,18 +32,26 @@ class OffSpeechProvider(SpeechProvider):
     async def transcribe(self, audio_bytes: bytes, lang: str) -> TranscriptResult:
         return TranscriptResult(text="", confidence=0.0)
 
-    async def synthesise(self, text: str, lang: str, voice: str = "default") -> bytes | None:
+    async def synthesise(
+        self, text: str, lang: str, voice: str = "default"
+    ) -> bytes | None:
         return None
 
 
 class RemoteSpeechProvider(SpeechProvider):
-    def __init__(self, speech_url: str, speech_token: str, timeout_s: float = 12.0) -> None:
+    def __init__(
+        self, speech_url: str, speech_token: str, timeout_s: float = 12.0
+    ) -> None:
         self.speech_url = speech_url.rstrip("/")
         self.speech_token = speech_token
         self.timeout_s = timeout_s
 
     async def transcribe(self, audio_bytes: bytes, lang: str) -> TranscriptResult:
-        headers = {"Authorization": f"Bearer {self.speech_token}"} if self.speech_token else {}
+        headers = (
+            {"Authorization": f"Bearer {self.speech_token}"}
+            if self.speech_token
+            else {}
+        )
         async with httpx.AsyncClient(timeout=self.timeout_s) as client:
             resp = await client.post(
                 f"{self.speech_url}/stt",
@@ -50,10 +61,19 @@ class RemoteSpeechProvider(SpeechProvider):
             )
             resp.raise_for_status()
             data = resp.json()
-            return TranscriptResult(text=str(data.get("text", "")), confidence=float(data.get("confidence", 0.0)))
+            return TranscriptResult(
+                text=str(data.get("text", "")),
+                confidence=float(data.get("confidence", 0.0)),
+            )
 
-    async def synthesise(self, text: str, lang: str, voice: str = "default") -> bytes | None:
-        headers = {"Authorization": f"Bearer {self.speech_token}"} if self.speech_token else {}
+    async def synthesise(
+        self, text: str, lang: str, voice: str = "default"
+    ) -> bytes | None:
+        headers = (
+            {"Authorization": f"Bearer {self.speech_token}"}
+            if self.speech_token
+            else {}
+        )
         async with httpx.AsyncClient(timeout=self.timeout_s) as client:
             resp = await client.post(
                 f"{self.speech_url}/tts",

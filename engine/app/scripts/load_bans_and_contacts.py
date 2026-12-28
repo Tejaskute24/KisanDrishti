@@ -1,4 +1,5 @@
 """CLI loader for banned_restricted.csv and kvk_contacts.csv into PostgreSQL."""
+
 from __future__ import annotations
 
 import argparse
@@ -20,7 +21,9 @@ CROP_SYNONYMS: dict[str, str] = {
     "bhindi": "okra",
 }
 
-NOTIFICATION_REF_RE = re.compile(r"\b(?:S\.O\.|G\.S\.R\.|SO|GSR)\s*\d+(?:\s*\([A-Z]\))?", re.IGNORECASE)
+NOTIFICATION_REF_RE = re.compile(
+    r"\b(?:S\.O\.|G\.S\.R\.|SO|GSR)\s*\d+(?:\s*\([A-Z]\))?", re.IGNORECASE
+)
 
 
 def normalize_crop(name: str) -> str:
@@ -92,7 +95,9 @@ def load_bans(
     crop_map = read_restricted_crops(restricted_crops_path)
     count = 0
     with conn.cursor() as cur:
-        cur.execute("update registry_source set active = false where list_kind = 'banned' and active = true")
+        cur.execute(
+            "update registry_source set active = false where list_kind = 'banned' and active = true"
+        )
         cur.execute(
             """
             insert into registry_source (list_kind, as_on, file_sha256, url, active, ban_list_complete)
@@ -174,9 +179,21 @@ def load_contacts(conn: psycopg.Connection, csv_path: Path) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--bans", type=Path, default=REPO_ROOT / "data" / "registry" / "banned_restricted.csv")
-    parser.add_argument("--restricted-crops", type=Path, default=REPO_ROOT / "data" / "registry" / "restricted_crops.csv")
-    parser.add_argument("--contacts", type=Path, default=REPO_ROOT / "data" / "registry" / "kvk_contacts.csv")
+    parser.add_argument(
+        "--bans",
+        type=Path,
+        default=REPO_ROOT / "data" / "registry" / "banned_restricted.csv",
+    )
+    parser.add_argument(
+        "--restricted-crops",
+        type=Path,
+        default=REPO_ROOT / "data" / "registry" / "restricted_crops.csv",
+    )
+    parser.add_argument(
+        "--contacts",
+        type=Path,
+        default=REPO_ROOT / "data" / "registry" / "kvk_contacts.csv",
+    )
     parser.add_argument("--as-on", default="2026-10-31")
     parser.add_argument("--url", default="https://ppqs.gov.in")
     args = parser.parse_args()

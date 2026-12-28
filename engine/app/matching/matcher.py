@@ -3,6 +3,7 @@
 No near match is ever auto-accepted: candidates are always returned for
 explicit yes/no confirmation by the farmer.
 """
+
 from __future__ import annotations
 
 from collections.abc import Iterable
@@ -61,7 +62,9 @@ def match_product(
     seen: set[tuple[str, str | None]] = set()
     candidates: list[MatchCandidate] = []
 
-    def add(ingredient: str, formulation: str | None, score: float, source: str) -> None:
+    def add(
+        ingredient: str, formulation: str | None, score: float, source: str
+    ) -> None:
         key = (ingredient.lower(), formulation.lower() if formulation else None)
         if key in seen:
             return
@@ -133,16 +136,24 @@ def extract_products_from_text(
         return []
 
     # Strip basic trailing punctuation while keeping Devanagari and '+' intact.
-    cleaned_text = normalise("".join(ch if ch not in "?,.:;!()[]\"'" else " " for ch in norm_text))
+    cleaned_text = normalise(
+        "".join(ch if ch not in "?,.:;!()[]\"'" else " " for ch in norm_text)
+    )
     # Normalize spacing around '+' so 'a+b', 'a +b', and 'a + b' match identically.
-    cleaned_text = " ".join(
-        " + ".join(p.strip() for p in cleaned_text.split("+") if p.strip()).split()
-    ) if "+" in cleaned_text else cleaned_text
+    cleaned_text = (
+        " ".join(
+            " + ".join(p.strip() for p in cleaned_text.split("+") if p.strip()).split()
+        )
+        if "+" in cleaned_text
+        else cleaned_text
+    )
 
     def _norm_term(raw: str) -> str:
         t = normalise(raw)
         if "+" in t:
-            return " ".join(" + ".join(p.strip() for p in t.split("+") if p.strip()).split())
+            return " ".join(
+                " + ".join(p.strip() for p in t.split("+") if p.strip()).split()
+            )
         return t
 
     terms: list[tuple[int, int, str, MatchCandidate]] = []
@@ -152,13 +163,22 @@ def extract_products_from_text(
             continue
         lang_prio = 0 if (lang and a.lang == lang) else 1
         score = 1.0 if lang_prio == 0 else 0.99
-        terms.append((len(term), -lang_prio, term, MatchCandidate(a.ingredient, a.formulation, score, "exact_alias")))
+        terms.append(
+            (
+                len(term),
+                -lang_prio,
+                term,
+                MatchCandidate(a.ingredient, a.formulation, score, "exact_alias"),
+            )
+        )
 
     for ing in known_ingredients:
         term = _norm_term(ing)
         if not term:
             continue
-        terms.append((len(term), -2, term, MatchCandidate(ing, None, 1.0, "exact_ingredient")))
+        terms.append(
+            (len(term), -2, term, MatchCandidate(ing, None, 1.0, "exact_ingredient"))
+        )
 
     # Longest term first; prefer same-language alias / exact ingredient on ties.
     terms.sort(key=lambda item: (item[0], item[1]), reverse=True)

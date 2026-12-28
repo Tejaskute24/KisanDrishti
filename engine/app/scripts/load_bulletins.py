@@ -2,6 +2,7 @@
 
 Preserves original issued_on and valid_to dates unchanged.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -27,7 +28,9 @@ def read_database_url(root: pathlib.Path) -> str:
     return ""
 
 
-def load_bulletins(conn: psycopg.Connection, csv_path: pathlib.Path, *, default_source: str = "MPKV") -> int:
+def load_bulletins(
+    conn: psycopg.Connection, csv_path: pathlib.Path, *, default_source: str = "MPKV"
+) -> int:
     inserted = 0
     with conn.cursor() as cur:
         with csv_path.open("r", encoding="utf-8-sig", newline="") as f:
@@ -58,7 +61,9 @@ def load_bulletins(conn: psycopg.Connection, csv_path: pathlib.Path, *, default_
 def main() -> int:
     root = pathlib.Path(__file__).resolve().parents[3]
     parser = argparse.ArgumentParser()
-    parser.add_argument("--csv", type=pathlib.Path, default=root / "data" / "registry" / "bulletins.csv")
+    parser.add_argument(
+        "--csv", type=pathlib.Path, default=root / "data" / "registry" / "bulletins.csv"
+    )
     parser.add_argument("--source", default="MPKV")
     args = parser.parse_args()
 

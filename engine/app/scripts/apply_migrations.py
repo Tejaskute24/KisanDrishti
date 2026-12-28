@@ -1,4 +1,5 @@
 """Apply db/migrations/*.sql idempotently using schema_migrations tracking."""
+
 from __future__ import annotations
 
 import os

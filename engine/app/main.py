@@ -1,4 +1,5 @@
 """FastAPI engine application."""
+
 from __future__ import annotations
 
 import hmac
@@ -49,7 +50,9 @@ _NO_WORDS = {"no", "नाही", "नहीं"}
 def _parse_yes_no(answer: str | None) -> str | None:
     if not answer:
         return None
-    cleaned = "".join(ch for ch in answer.strip().lower() if ch not in "?,.:;!()[]\"' ").strip()
+    cleaned = "".join(
+        ch for ch in answer.strip().lower() if ch not in "?,.:;!()[]\"' "
+    ).strip()
     if cleaned in _YES_WORDS:
         return "yes"
     if cleaned in _NO_WORDS:
@@ -79,7 +82,10 @@ def _ok(data: Any) -> dict[str, Any]:
 
 
 def _err(status_code: int, code: str, message: str) -> JSONResponse:
-    return JSONResponse(status_code=status_code, content={"ok": False, "error": {"code": code, "message": message}})
+    return JSONResponse(
+        status_code=status_code,
+        content={"ok": False, "error": {"code": code, "message": message}},
+    )
 
 
 @app.exception_handler(HTTPException)
@@ -120,8 +126,10 @@ def require_user(authorization: str | None = Header(default=None)) -> dict[str, 
         raise HTTPException(status_code=503, detail="JWT_PUBLIC_KEY is not configured")
     try:
         import base64
+
         pub_pem = base64.b64decode(settings.jwt_public_key)
         from cryptography.hazmat.primitives.serialization import load_pem_public_key
+
         pub_key = load_pem_public_key(pub_pem)
         payload = jwt.decode(token, pub_key, algorithms=["EdDSA"])
         return payload
@@ -136,7 +144,9 @@ def require_internal(x_internal_token: str | None = Header(default=None)) -> Non
         raise HTTPException(status_code=401, detail="Invalid internal token")
 
 
-def _load_active_registry_data(conn: psycopg.Connection, crop: str, ingredient: str | None) -> tuple[list[RegistryRowRecord], list[BanRuleRecord], CoverageInfo]:
+def _load_active_registry_data(
+    conn: psycopg.Connection, crop: str, ingredient: str | None
+) -> tuple[list[RegistryRowRecord], list[BanRuleRecord], CoverageInfo]:
     rows: list[RegistryRowRecord] = []
     bans: list[BanRuleRecord] = []
     crop_complete = False
@@ -145,7 +155,9 @@ def _load_active_registry_data(conn: psycopg.Connection, crop: str, ingredient: 
     ban_as_on = None
 
     with conn.cursor() as cur:
-        cur.execute("select id, list_kind, as_on, ban_list_complete from registry_source where active = true")
+        cur.execute(
+            "select id, list_kind, as_on, ban_list_complete from registry_source where active = true"
+        )
         sources = cur.fetchall()
         use_source_id = None
         ban_source_id = None
@@ -228,11 +240,15 @@ def _load_active_registry_data(conn: psycopg.Connection, crop: str, ingredient: 
                     )
                 )
 
-    return rows, bans, CoverageInfo(
-        crop_complete=crop_complete,
-        ban_list_complete=ban_list_complete,
-        use_source_as_on=use_as_on,
-        ban_source_as_on=ban_as_on,
+    return (
+        rows,
+        bans,
+        CoverageInfo(
+            crop_complete=crop_complete,
+            ban_list_complete=ban_list_complete,
+            use_source_as_on=use_as_on,
+            ban_source_as_on=ban_as_on,
+        ),
     )
 
 
@@ -243,7 +259,9 @@ def _load_user_district(conn: psycopg.Connection, user_id: str) -> str | None:
     return row[0] if row and row[0] else None
 
 
-def _load_alerts(conn: psycopg.Connection, district: str | None, crop: str, today_iso: str) -> list[dict[str, Any]]:
+def _load_alerts(
+    conn: psycopg.Connection, district: str | None, crop: str, today_iso: str
+) -> list[dict[str, Any]]:
     if not district:
         return []
     with conn.cursor() as cur:
@@ -274,7 +292,9 @@ def _load_alerts(conn: psycopg.Connection, district: str | None, crop: str, toda
     ]
 
 
-def _load_contacts(conn: psycopg.Connection, district: str | None) -> list[dict[str, str]]:
+def _load_contacts(
+    conn: psycopg.Connection, district: str | None
+) -> list[dict[str, str]]:
     if not district:
         return []
     with conn.cursor() as cur:
@@ -286,13 +306,17 @@ def _load_contacts(conn: psycopg.Connection, district: str | None) -> list[dict[
     return [{"name": r[0], "phone": r[1], "source_url": r[2]} for r in rows]
 
 
-def _load_aliases_and_ingredients(conn: psycopg.Connection) -> tuple[list[BrandAlias], list[str]]:
+def _load_aliases_and_ingredients(
+    conn: psycopg.Connection,
+) -> tuple[list[BrandAlias], list[str]]:
     aliases: list[BrandAlias] = []
     ingredients: set[str] = set()
     with conn.cursor() as cur:
         cur.execute("select alias, lang, ingredient, formulation from brand_map")
         for alias, lang, ing, form in cur.fetchall():
-            aliases.append(BrandAlias(alias=alias, lang=lang, ingredient=ing, formulation=form))
+            aliases.append(
+                BrandAlias(alias=alias, lang=lang, ingredient=ing, formulation=form)
+            )
         cur.execute(
             """
             select distinct lower(rr.ingredient)
@@ -338,11 +362,13 @@ def _load_crop_pests(conn: psycopg.Connection, crop: str) -> list[str]:
 
 @app.get("/health")
 def health() -> dict[str, Any]:
-    return _ok({
-        "status": "ok",
-        "speech_mode": settings.speech_mode,
-        "today": get_today(settings).isoformat(),
-    })
+    return _ok(
+        {
+            "status": "ok",
+            "speech_mode": settings.speech_mode,
+            "today": get_today(settings).isoformat(),
+        }
+    )
 
 
 @app.get("/registry/check")
@@ -356,7 +382,9 @@ def registry_check(
 ) -> dict[str, Any]:
     with get_conn() as conn:
         aliases, known_ingredients = _load_aliases_and_ingredients(conn)
-        in_text = extract_products_from_text(product, aliases, known_ingredients, lang=lang)
+        in_text = extract_products_from_text(
+            product, aliases, known_ingredients, lang=lang
+        )
         canonical: str | None = None
         if len(in_text) == 1:
             canonical = in_text[0].ingredient
@@ -368,7 +396,9 @@ def registry_check(
                 formulation = formulation or matches[0].formulation
         rows, bans, cov = _load_active_registry_data(conn, crop, canonical)
         result = evaluate_verdict(
-            VerdictQuery(crop=crop, pest=pest, ingredient=canonical, formulation=formulation),
+            VerdictQuery(
+                crop=crop, pest=pest, ingredient=canonical, formulation=formulation
+            ),
             rows,
             bans,
             cov,
@@ -417,9 +447,16 @@ def ask_typed(
                 expires_at = sess[2]
                 if expires_at is not None:
                     now_utc = datetime.now(timezone.utc)
-                    exp = expires_at if expires_at.tzinfo else expires_at.replace(tzinfo=timezone.utc)
+                    exp = (
+                        expires_at
+                        if expires_at.tzinfo
+                        else expires_at.replace(tzinfo=timezone.utc)
+                    )
                     if exp < now_utc:
-                        raise HTTPException(status_code=400, detail="Session expired; please start a new question")
+                        raise HTTPException(
+                            status_code=400,
+                            detail="Session expired; please start a new question",
+                        )
                 crop = crop or slots.get("crop", "")
                 product = slots.get("product", "") or product
                 pest = pest or slots.get("pest")
@@ -433,25 +470,32 @@ def ask_typed(
                     if yn == "yes":
                         product = slots.get("candidate", product)
                     elif yn == "no":
-                        return _ok({
-                            "type": "question",
-                            "session_id": str(body.session_id),
-                            "ask": "packet_photo",
-                            "prompt": load_templates(body.lang).get("ask_packet_photo", "Please take a photo of the packet."),
-                            "choices": [{"id": "skip", "label": "Skip"}],
-                            "speech": {"audio_key": None},
-                        })
+                        return _ok(
+                            {
+                                "type": "question",
+                                "session_id": str(body.session_id),
+                                "ask": "packet_photo",
+                                "prompt": load_templates(body.lang).get(
+                                    "ask_packet_photo",
+                                    "Please take a photo of the packet.",
+                                ),
+                                "choices": [{"id": "skip", "label": "Skip"}],
+                                "speech": {"audio_key": None},
+                            }
+                        )
                     else:
                         cand = slots.get("candidate", product)
                         prompt, choices = _confirm_prompt(body.lang, cand)
-                        return _ok({
-                            "type": "question",
-                            "session_id": str(body.session_id),
-                            "ask": "confirm",
-                            "prompt": prompt,
-                            "choices": choices,
-                            "speech": {"audio_key": None},
-                        })
+                        return _ok(
+                            {
+                                "type": "question",
+                                "session_id": str(body.session_id),
+                                "ask": "confirm",
+                                "prompt": prompt,
+                                "choices": choices,
+                                "speech": {"audio_key": None},
+                            }
+                        )
         elif body.season_id and not crop:
             with conn.cursor() as cur:
                 cur.execute(
@@ -474,23 +518,34 @@ def ask_typed(
         canonical_product: str | None = None
         if product:
             aliases, known_ingredients = _load_aliases_and_ingredients(conn)
-            in_text = extract_products_from_text(product, aliases, known_ingredients, lang=body.lang)
+            in_text = extract_products_from_text(
+                product, aliases, known_ingredients, lang=body.lang
+            )
             if len(in_text) >= 2:
                 tpl = load_templates(body.lang)
-                return _ok({
-                    "type": "question",
-                    "session_id": str(body.session_id) if body.session_id else None,
-                    "ask": "product",
-                    "notice": "tank_mix_not_checked",
-                    "prompt": tpl.get("two_products", "Tank mix compatibility is not checked. Please pick one product."),
-                    "choices": [{"id": c.ingredient, "label": c.ingredient} for c in in_text],
-                    "speech": {"audio_key": None},
-                })
+                return _ok(
+                    {
+                        "type": "question",
+                        "session_id": str(body.session_id) if body.session_id else None,
+                        "ask": "product",
+                        "notice": "tank_mix_not_checked",
+                        "prompt": tpl.get(
+                            "two_products",
+                            "Tank mix compatibility is not checked. Please pick one product.",
+                        ),
+                        "choices": [
+                            {"id": c.ingredient, "label": c.ingredient} for c in in_text
+                        ],
+                        "speech": {"audio_key": None},
+                    }
+                )
             if len(in_text) == 1:
                 canonical_product = in_text[0].ingredient
                 formulation = formulation or in_text[0].formulation
             else:
-                matches = match_product(product, aliases, known_ingredients, lang=body.lang)
+                matches = match_product(
+                    product, aliases, known_ingredients, lang=body.lang
+                )
                 if matches and matches[0].source in ("exact_alias", "exact_ingredient"):
                     canonical_product = matches[0].ingredient
                     formulation = formulation or matches[0].formulation
@@ -506,27 +561,31 @@ def ask_typed(
                             """,
                             (
                                 str(user_id),
-                                json.dumps({
-                                    "crop": crop,
-                                    "product": product,
-                                    "candidate": cand,
-                                    "pest": pest,
-                                    "formulation": formulation,
-                                }),
+                                json.dumps(
+                                    {
+                                        "crop": crop,
+                                        "product": product,
+                                        "candidate": cand,
+                                        "pest": pest,
+                                        "formulation": formulation,
+                                    }
+                                ),
                                 expires,
                             ),
                         )
                         sid = str(cur.fetchone()[0])
                         conn.commit()
                     prompt, choices = _confirm_prompt(body.lang, cand)
-                    return _ok({
-                        "type": "question",
-                        "session_id": sid,
-                        "ask": "confirm",
-                        "prompt": prompt,
-                        "choices": choices,
-                        "speech": {"audio_key": None},
-                    })
+                    return _ok(
+                        {
+                            "type": "question",
+                            "session_id": sid,
+                            "ask": "confirm",
+                            "prompt": prompt,
+                            "choices": choices,
+                            "speech": {"audio_key": None},
+                        }
+                    )
 
         if not pest:
             tpl = load_templates(body.lang)
@@ -541,22 +600,35 @@ def ask_typed(
                     values (%s, %s::jsonb, 'pest', %s)
                     returning id
                     """,
-                    (str(user_id), json.dumps({"crop": crop, "product": canonical_product or product}), expires),
+                    (
+                        str(user_id),
+                        json.dumps(
+                            {"crop": crop, "product": canonical_product or product}
+                        ),
+                        expires,
+                    ),
                 )
                 sid = str(cur.fetchone()[0])
                 conn.commit()
-            return _ok({
-                "type": "question",
-                "session_id": sid,
-                "ask": "pest",
-                "prompt": tpl["ask_pest"],
-                "choices": choices,
-                "speech": {"audio_key": None},
-            })
+            return _ok(
+                {
+                    "type": "question",
+                    "session_id": sid,
+                    "ask": "pest",
+                    "prompt": tpl["ask_pest"],
+                    "choices": choices,
+                    "speech": {"audio_key": None},
+                }
+            )
 
         rows, bans, cov = _load_active_registry_data(conn, crop, canonical_product)
         result: VerdictResult = evaluate_verdict(
-            VerdictQuery(crop=crop, pest=pest, ingredient=canonical_product, formulation=formulation),
+            VerdictQuery(
+                crop=crop,
+                pest=pest,
+                ingredient=canonical_product,
+                formulation=formulation,
+            ),
             rows,
             bans,
             cov,
@@ -572,18 +644,26 @@ def ask_typed(
                     values (%s, %s::jsonb, 'formulation', %s)
                     returning id
                     """,
-                    (str(user_id), json.dumps({"crop": crop, "product": product, "pest": pest}), expires),
+                    (
+                        str(user_id),
+                        json.dumps({"crop": crop, "product": product, "pest": pest}),
+                        expires,
+                    ),
                 )
                 sid = str(cur.fetchone()[0])
                 conn.commit()
-            return _ok({
-                "type": "question",
-                "session_id": sid,
-                "ask": "formulation",
-                "prompt": tpl["ask_formulation"],
-                "choices": [{"id": f, "label": f} for f in result.ask_formulation_choices],
-                "speech": {"audio_key": None},
-            })
+            return _ok(
+                {
+                    "type": "question",
+                    "session_id": sid,
+                    "ask": "formulation",
+                    "prompt": tpl["ask_formulation"],
+                    "choices": [
+                        {"id": f, "label": f} for f in result.ask_formulation_choices
+                    ],
+                    "speech": {"audio_key": None},
+                }
+            )
 
         # Persist verdict (including unknown for "I already sprayed this")
         with conn.cursor() as cur:
@@ -620,22 +700,26 @@ def ask_typed(
         spoken_text = render_verdict_speech(body.lang, payload)
 
         if result.status == "unknown":
-            return _ok({
-                "type": "needs_human",
-                "reason": result.reason,
-                "heard": product,
-                "verdict_id": vid,
-                "contacts": _load_contacts(conn, district),
+            return _ok(
+                {
+                    "type": "needs_human",
+                    "reason": result.reason,
+                    "heard": product,
+                    "verdict_id": vid,
+                    "contacts": _load_contacts(conn, district),
+                    "spoken_text": spoken_text,
+                    "speech": {"audio_key": None},
+                }
+            )
+
+        return _ok(
+            {
+                "type": "verdict",
+                "verdict": payload,
                 "spoken_text": spoken_text,
                 "speech": {"audio_key": None},
-            })
-
-        return _ok({
-            "type": "verdict",
-            "verdict": payload,
-            "spoken_text": spoken_text,
-            "speech": {"audio_key": None},
-        })
+            }
+        )
 
 
 class RevalidateRequest(BaseModel):
@@ -665,22 +749,31 @@ def revalidate(
             _, old_status, crop, pest, ingredient, formulation, old_wait = row
             rows, bans, cov = _load_active_registry_data(conn, crop, ingredient)
             current = evaluate_verdict(
-                VerdictQuery(crop=crop, pest=pest, ingredient=ingredient, formulation=formulation),
+                VerdictQuery(
+                    crop=crop, pest=pest, ingredient=ingredient, formulation=formulation
+                ),
                 rows,
                 bans,
                 cov,
             )
             changed = None
-            if old_status == "registered" and current.status in ("banned", "restricted"):
+            if old_status == "registered" and current.status in (
+                "banned",
+                "restricted",
+            ):
                 changed = "since_banned"
-            elif old_status == "registered" and (current.status != old_status or current.wait_days != old_wait):
+            elif old_status == "registered" and (
+                current.status != old_status or current.wait_days != old_wait
+            ):
                 changed = "label_changed"
-            out.append({
-                "verdict_id": str(vid),
-                "status": current.status,
-                "wait_days": current.wait_days,
-                "changed": changed,
-            })
+            out.append(
+                {
+                    "verdict_id": str(vid),
+                    "status": current.status,
+                    "wait_days": current.wait_days,
+                    "changed": changed,
+                }
+            )
     return _ok(out)
 
 
@@ -703,7 +796,9 @@ async def ask_audio(
     content_type = (audio.content_type or "").lower()
     filename = (audio.filename or "").lower()
     if content_type not in allowed_wav_types and not filename.endswith(".wav"):
-        raise HTTPException(status_code=400, detail="Only WAV audio is supported right now")
+        raise HTTPException(
+            status_code=400, detail="Only WAV audio is supported right now"
+        )
 
     max_audio_bytes = 2 * 1024 * 1024
     audio_bytes = await audio.read(max_audio_bytes + 1)
@@ -714,15 +809,21 @@ async def ask_audio(
 
     speech = get_speech()
     if isinstance(speech, OffSpeechProvider):
-        raise HTTPException(status_code=503, detail="Speech service is off; please use typed /ask")
+        raise HTTPException(
+            status_code=503, detail="Speech service is off; please use typed /ask"
+        )
 
     try:
         transcript = await speech.transcribe(audio_bytes, lang)
     except Exception as exc:
-        raise HTTPException(status_code=503, detail="Speech service unavailable or timed out") from exc
+        raise HTTPException(
+            status_code=503, detail="Speech service unavailable or timed out"
+        ) from exc
 
     if not transcript.text.strip() or transcript.confidence < 0.5:
-        raise HTTPException(status_code=400, detail="Audio unclear; please repeat or type your question")
+        raise HTTPException(
+            status_code=400, detail="Audio unclear; please repeat or type your question"
+        )
 
     req = AskJsonRequest(
         text=None if session_id else transcript.text,

@@ -1,4 +1,5 @@
 """Image upload safety checks (size, magic bytes)."""
+
 from __future__ import annotations
 
 MAX_IMAGE_BYTES = 5 * 1024 * 1024

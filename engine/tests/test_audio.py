@@ -75,7 +75,9 @@ def test_audio_low_confidence_returns_400():
     app.dependency_overrides[require_user] = _override_user
     try:
         fake_speech = MagicMock()
-        fake_speech.transcribe = AsyncMock(return_value=TranscriptResult(text="hello", confidence=0.2))
+        fake_speech.transcribe = AsyncMock(
+            return_value=TranscriptResult(text="hello", confidence=0.2)
+        )
         with patch("app.main.get_speech", return_value=fake_speech):
             client = TestClient(app)
             resp = client.post(

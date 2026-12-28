@@ -1,4 +1,5 @@
 """Tests for Task 6: clean pest list splitting."""
+
 from __future__ import annotations
 
 from app.rules.verdict import split_pests

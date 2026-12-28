@@ -1,4 +1,5 @@
 """TDD tests for Task 5: multilingual yes/no replies."""
+
 from __future__ import annotations
 
 from app.main import _parse_yes_no

@@ -3,6 +3,7 @@
 Refuses to load if the provided SHA-256 does not match the actual file hash.
 Never sets verified_at unless verified_by is present in the CSV row.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -70,14 +71,18 @@ def load_use_csv(
 ) -> int:
     actual_sha = sha256_file(csv_path)
     if actual_sha.lower() != expected_sha256.lower():
-        raise ValueError(f"SHA-256 mismatch: expected {expected_sha256}, got {actual_sha}")
+        raise ValueError(
+            f"SHA-256 mismatch: expected {expected_sha256}, got {actual_sha}"
+        )
 
     rows = read_rows(csv_path, activate=activate)
 
     inserted = 0
     with conn.cursor() as cur:
         if activate:
-            cur.execute("update registry_source set active = false where list_kind = 'use' and active = true")
+            cur.execute(
+                "update registry_source set active = false where list_kind = 'use' and active = true"
+            )
         cur.execute(
             """
             insert into registry_source (list_kind, as_on, file_sha256, url, active)
@@ -116,8 +121,12 @@ def load_use_csv(
                     canonical_ingredient(row["ingredient"]),
                     row["formulation"].strip(),
                     float(row["percent"]) if row.get("percent") else None,
-                    float(row["dose_ai_g_per_ha"]) if row.get("dose_ai_g_per_ha") else None,
-                    float(row["dose_product_per_ha"]) if row.get("dose_product_per_ha") else None,
+                    float(row["dose_ai_g_per_ha"])
+                    if row.get("dose_ai_g_per_ha")
+                    else None,
+                    float(row["dose_product_per_ha"])
+                    if row.get("dose_product_per_ha")
+                    else None,
                     (row.get("dose_product_unit") or "").strip() or None,
                     row["dose_text"].strip(),
                     wait_days,
@@ -143,7 +152,9 @@ def load_use_csv(
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Load verified registry CSV into PostgreSQL")
+    parser = argparse.ArgumentParser(
+        description="Load verified registry CSV into PostgreSQL"
+    )
     parser.add_argument("csv_path", type=Path)
     parser.add_argument("--as-on", required=True, help="YYYY-MM-DD")
     parser.add_argument("--url", required=True, help="Source URL")
@@ -162,7 +173,9 @@ def main() -> int:
         print("DATABASE_URL is not set", file=sys.stderr)
         return 1
 
-    complete_crops = [c.strip().lower() for c in args.complete_crops.split(",") if c.strip()]
+    complete_crops = [
+        c.strip().lower() for c in args.complete_crops.split(",") if c.strip()
+    ]
     with psycopg.connect(db_url) as conn:
         count = load_use_csv(
             conn,

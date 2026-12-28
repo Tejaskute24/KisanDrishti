@@ -1,4 +1,5 @@
 """Tests for Task 4: crop-specific restriction mapping and combined hash."""
+
 from __future__ import annotations
 
 from pathlib import Path

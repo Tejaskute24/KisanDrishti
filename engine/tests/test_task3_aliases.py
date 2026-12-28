@@ -1,4 +1,5 @@
 """Tests for Task 3: load_aliases.py CSV parsing and canonicalization."""
+
 from __future__ import annotations
 
 from pathlib import Path

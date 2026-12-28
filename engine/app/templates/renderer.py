@@ -1,4 +1,5 @@
 """Template renderer and spoken number safety check."""
+
 from __future__ import annotations
 
 import json
@@ -22,7 +23,10 @@ def load_templates(lang: str) -> dict[str, str]:
 
 def _extract_numbers(text: str) -> set[str]:
     normalized = text.translate(DEVANAGARI_DIGITS)
-    return {n.rstrip("0").rstrip(".") if "." in n else n for n in NUMBER_RE.findall(normalized)}
+    return {
+        n.rstrip("0").rstrip(".") if "." in n else n
+        for n in NUMBER_RE.findall(normalized)
+    }
 
 
 def _collect_allowed_numbers(obj: object) -> set[str]:
@@ -82,7 +86,10 @@ def render_verdict_speech(lang: str, verdict: dict) -> str:
         wait_days = verdict.get("wait_days")
         if wait_days is None:
             text = tpl["registered_unknown_wait"].format(
-                ingredient=ingredient, formulation=formulation, crop=crop, dose_text=dose_text
+                ingredient=ingredient,
+                formulation=formulation,
+                crop=crop,
+                dose_text=dose_text,
             )
         else:
             text = tpl["registered_with_wait"].format(
@@ -96,12 +103,22 @@ def render_verdict_speech(lang: str, verdict: dict) -> str:
         ref = ((verdict.get("ban") or {}).get("ref") or "").strip()
         text = tpl["banned"].format(ingredient=ingredient, ref=ref)
         if not ref:
-            text = text.replace("See notification .", "").replace("अधिसूचना  पहा.", "").replace("अधिसूचना  देखें.", "").strip()
+            text = (
+                text.replace("See notification .", "")
+                .replace("अधिसूचना  पहा.", "")
+                .replace("अधिसूचना  देखें.", "")
+                .strip()
+            )
     elif status == "restricted":
         ref = ((verdict.get("ban") or {}).get("ref") or "").strip()
         text = tpl["restricted"].format(ingredient=ingredient, ref=ref)
         if not ref:
-            text = text.replace("See notification .", "").replace("अधिसूचना  पहा.", "").replace("अधिसूचना  देखें.", "").strip()
+            text = (
+                text.replace("See notification .", "")
+                .replace("अधिसूचना  पहा.", "")
+                .replace("अधिसूचना  देखें.", "")
+                .strip()
+            )
     elif status == "not_approved":
         text = tpl["not_approved"].format(ingredient=ingredient, crop=crop)
     else:

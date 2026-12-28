@@ -1,4 +1,5 @@
 """Phase 4 regression tests for spoken dose formatting and missing notification_ref."""
+
 from __future__ import annotations
 
 from app.templates.renderer import number_check, render_verdict_speech

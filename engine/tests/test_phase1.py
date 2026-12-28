@@ -1,4 +1,5 @@
 """Phase 1 regression tests for matching, sentence extraction, mixtures, and pest lists."""
+
 from __future__ import annotations
 
 from datetime import date
@@ -73,7 +74,10 @@ def _ban(
 
 def test_split_pests_normalizes_comma_and_and_lists() -> None:
     assert split_pests("Stem fly, semilooper") == ["stem fly", "semilooper"]
-    assert split_pests("Purple blotch and Downey Mildew") == ["purple blotch", "downey mildew"]
+    assert split_pests("Purple blotch and Downey Mildew") == [
+        "purple blotch",
+        "downey mildew",
+    ]
     assert split_pests("Thrips") == ["thrips"]
 
 
@@ -83,7 +87,11 @@ def test_verdict_matches_individual_pest_inside_list() -> None:
         VerdictQuery(crop="soybean", pest="stem fly", ingredient="chlorantraniliprole"),
         rows,
         [],
-        CoverageInfo(crop_complete=True, ban_list_complete=True, use_source_as_on=date(2026, 9, 30)),
+        CoverageInfo(
+            crop_complete=True,
+            ban_list_complete=True,
+            use_source_as_on=date(2026, 9, 30),
+        ),
     )
     assert res.status == "registered"
     assert res.wait_days == 22
@@ -93,21 +101,46 @@ def test_verdict_checks_every_component_of_mixture_against_bans() -> None:
     # A mixture containing a banned component must return BANNED
     bans = [_ban(ingredient="paraquat dichloride", status="banned")]
     res = evaluate_verdict(
-        VerdictQuery(crop="soybean", pest="weeds", ingredient="glyphosate + paraquat dichloride"),
+        VerdictQuery(
+            crop="soybean", pest="weeds", ingredient="glyphosate + paraquat dichloride"
+        ),
         [],
         bans,
-        CoverageInfo(crop_complete=True, ban_list_complete=True, ban_source_as_on=date(2026, 10, 31)),
+        CoverageInfo(
+            crop_complete=True,
+            ban_list_complete=True,
+            ban_source_as_on=date(2026, 10, 31),
+        ),
     )
     assert res.status == "banned"
 
 
 def test_verdict_crop_specific_restriction_does_not_block_other_crop() -> None:
     bans = [_ban(ingredient="oxyfluorfen", crop="potato", status="restricted")]
-    cov = CoverageInfo(crop_complete=True, ban_list_complete=True, use_source_as_on=date(2026, 9, 30))
-    rows = [_row(crop="onion", pest="weeds", ingredient="oxyfluorfen", formulation="Oxyfluorfen 23.5% EC")]
+    cov = CoverageInfo(
+        crop_complete=True, ban_list_complete=True, use_source_as_on=date(2026, 9, 30)
+    )
+    rows = [
+        _row(
+            crop="onion",
+            pest="weeds",
+            ingredient="oxyfluorfen",
+            formulation="Oxyfluorfen 23.5% EC",
+        )
+    ]
 
-    on_potato = evaluate_verdict(VerdictQuery(crop="potato", pest="weeds", ingredient="oxyfluorfen"), rows, bans, cov)
-    on_onion = evaluate_verdict(VerdictQuery(crop="onion", pest="weeds", ingredient="oxyfluorfen"), rows, bans, cov)
+    on_potato = evaluate_verdict(
+        VerdictQuery(crop="potato", pest="weeds", ingredient="oxyfluorfen"),
+        rows,
+        bans,
+        cov,
+    )
+    on_onion = evaluate_verdict(
+        VerdictQuery(crop="onion", pest="weeds", ingredient="oxyfluorfen"),
+        rows,
+        bans,
+        cov,
+    )
 
     assert on_potato.status == "restricted"
     assert on_onion.status == "registered"
@@ -120,22 +153,33 @@ def test_extract_products_from_english_and_marathi_sentences() -> None:
     ]
     known = ["paraquat dichloride", "chlorantraniliprole"]
 
-    c1 = extract_products_from_text("is paraquat safe to spray on soybean", aliases, known, lang="en")
+    c1 = extract_products_from_text(
+        "is paraquat safe to spray on soybean", aliases, known, lang="en"
+    )
     assert len(c1) == 1
     assert c1[0].ingredient == "paraquat dichloride"
 
-    c2 = extract_products_from_text("पॅराक्वाट फवारणीसाठी वापरता येते का?", aliases, known, lang="mr")
+    c2 = extract_products_from_text(
+        "पॅराक्वाट फवारणीसाठी वापरता येते का?", aliases, known, lang="mr"
+    )
     assert len(c2) == 1
     assert c2[0].ingredient == "paraquat dichloride"
 
 
 def test_extract_two_products_detected_for_tank_mix_notice() -> None:
-    aliases = [BrandAlias(alias="paraquat", lang="en", ingredient="paraquat dichloride")]
+    aliases = [
+        BrandAlias(alias="paraquat", lang="en", ingredient="paraquat dichloride")
+    ]
     known = ["paraquat dichloride", "chlorantraniliprole"]
 
-    found = extract_products_from_text("can I mix paraquat and chlorantraniliprole", aliases, known, lang="en")
+    found = extract_products_from_text(
+        "can I mix paraquat and chlorantraniliprole", aliases, known, lang="en"
+    )
     assert len(found) == 2
-    assert {c.ingredient for c in found} == {"paraquat dichloride", "chlorantraniliprole"}
+    assert {c.ingredient for c in found} == {
+        "paraquat dichloride",
+        "chlorantraniliprole",
+    }
 
 
 def test_gibberish_returns_no_candidates() -> None:

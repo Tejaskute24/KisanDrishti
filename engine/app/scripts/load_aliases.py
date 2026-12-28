@@ -3,6 +3,7 @@
 Safe to re-run: upserts rows from the CSV and removes rows whose checked_by
 matches the CSV when they are no longer present in the CSV.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -43,7 +44,9 @@ def read_aliases_csv(csv_path: Path) -> list[tuple[str, str, str, str | None, st
             form = (row.get("formulation") or "").strip() or None
             checked_by = (row.get("checked_by") or "").strip()
             if not alias or not lang or not ing_raw or not checked_by:
-                raise ValueError(f"Alias CSV row {line}: alias, lang, ingredient, checked_by required")
+                raise ValueError(
+                    f"Alias CSV row {line}: alias, lang, ingredient, checked_by required"
+                )
             if lang not in ("mr", "hi", "en"):
                 raise ValueError(f"Alias CSV row {line}: invalid lang '{lang}'")
             out.append((alias, lang, canonical_ingredient(ing_raw), form, checked_by))
@@ -82,7 +85,9 @@ def load_aliases(conn: psycopg.Connection, csv_path: Path) -> tuple[int, int]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Load approved brand aliases CSV into brand_map")
+    parser = argparse.ArgumentParser(
+        description="Load approved brand aliases CSV into brand_map"
+    )
     parser.add_argument(
         "--csv",
         type=Path,

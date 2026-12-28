@@ -14,6 +14,7 @@ Section 3.4 — fixed order:
  10. else                                                 -> REGISTERED
        wait_days None -> wait is "unknown", never 0
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -119,6 +120,7 @@ def _norm(value: str | None) -> str:
 def split_pests(pest_text: str | None) -> list[str]:
     """Split a combined pest cell into clean normalized pest names."""
     import re
+
     raw = _norm(pest_text)
     if not raw:
         return []
@@ -191,7 +193,12 @@ def evaluate_verdict(
             dose=None,
             wait_days=None,
             ban=None,
-            source={"list": "CIB&RC banned", "as_on": coverage.ban_source_as_on.isoformat(), "page": None, "row": None}
+            source={
+                "list": "CIB&RC banned",
+                "as_on": coverage.ban_source_as_on.isoformat(),
+                "page": None,
+                "row": None,
+            }
             if coverage.ban_source_as_on
             else None,
         )
@@ -210,7 +217,9 @@ def evaluate_verdict(
             wait_days=None,
             ban={
                 "ref": banned_match.notification_ref,
-                "effective_on": banned_match.effective_on.isoformat() if banned_match.effective_on else None,
+                "effective_on": banned_match.effective_on.isoformat()
+                if banned_match.effective_on
+                else None,
                 "note": banned_match.note,
                 "page": banned_match.page,
             },
@@ -224,7 +233,9 @@ def evaluate_verdict(
         )
 
     # 4. Ban rule restricted (all crops or this crop) -> no dose
-    restricted_match = next((b for b in matching_bans if b.status == "restricted"), None)
+    restricted_match = next(
+        (b for b in matching_bans if b.status == "restricted"), None
+    )
     if restricted_match is not None:
         return VerdictResult(
             status="restricted",
@@ -237,7 +248,9 @@ def evaluate_verdict(
             wait_days=None,
             ban={
                 "ref": restricted_match.notification_ref,
-                "effective_on": restricted_match.effective_on.isoformat() if restricted_match.effective_on else None,
+                "effective_on": restricted_match.effective_on.isoformat()
+                if restricted_match.effective_on
+                else None,
                 "note": restricted_match.note,
                 "page": restricted_match.page,
             },
@@ -288,7 +301,12 @@ def evaluate_verdict(
                 dose=None,
                 wait_days=None,
                 ban=None,
-                source={"list": "CIB&RC use", "as_on": coverage.use_source_as_on.isoformat(), "page": None, "row": None}
+                source={
+                    "list": "CIB&RC use",
+                    "as_on": coverage.use_source_as_on.isoformat(),
+                    "page": None,
+                    "row": None,
+                }
                 if coverage.use_source_as_on
                 else None,
             )
@@ -303,7 +321,12 @@ def evaluate_verdict(
                 dose=None,
                 wait_days=None,
                 ban=None,
-                source={"list": "CIB&RC use", "as_on": coverage.use_source_as_on.isoformat(), "page": None, "row": None}
+                source={
+                    "list": "CIB&RC use",
+                    "as_on": coverage.use_source_as_on.isoformat(),
+                    "page": None,
+                    "row": None,
+                }
                 if coverage.use_source_as_on
                 else None,
             )
@@ -317,7 +340,12 @@ def evaluate_verdict(
             dose=None,
             wait_days=None,
             ban=None,
-            source={"list": "CIB&RC use", "as_on": coverage.use_source_as_on.isoformat(), "page": None, "row": None}
+            source={
+                "list": "CIB&RC use",
+                "as_on": coverage.use_source_as_on.isoformat(),
+                "page": None,
+                "row": None,
+            }
             if coverage.use_source_as_on
             else None,
         )
@@ -334,7 +362,12 @@ def evaluate_verdict(
             dose=None,
             wait_days=None,
             ban=None,
-            source={"list": "CIB&RC banned", "as_on": coverage.ban_source_as_on.isoformat(), "page": None, "row": None}
+            source={
+                "list": "CIB&RC banned",
+                "as_on": coverage.ban_source_as_on.isoformat(),
+                "page": None,
+                "row": None,
+            }
             if coverage.ban_source_as_on
             else None,
         )
