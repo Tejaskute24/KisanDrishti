@@ -14,6 +14,8 @@ from pathlib import Path
 
 import psycopg
 
+from app.matching.matcher import canonical_ingredient
+
 
 def sha256_file(path: Path) -> str:
     h = hashlib.sha256()
@@ -94,7 +96,7 @@ def load_use_csv(
                     int(row["row_no"]),
                     row["crop"].strip().lower(),
                     row["pest"].strip().lower(),
-                    row["ingredient"].strip().lower(),
+                    canonical_ingredient(row["ingredient"]),
                     row["formulation"].strip(),
                     float(row["percent"]) if row.get("percent") else None,
                     float(row["dose_ai_g_per_ha"]) if row.get("dose_ai_g_per_ha") else None,

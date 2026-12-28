@@ -26,6 +26,21 @@ class MatchCandidate:
     source: str  # "exact_alias" | "exact_ingredient" | "fuzzy"
 
 
+_CANONICAL_SPELLINGS: dict[str, str] = {
+    "chlorpyriphos": "chlorpyrifos",
+}
+
+
+def canonical_ingredient(name: str) -> str:
+    """Return canonical lowercase ingredient name with normalized '+' spacing."""
+    cleaned = " ".join((name or "").strip().lower().split())
+    if "+" in cleaned:
+        parts = [p.strip() for p in cleaned.split("+") if p.strip()]
+        cleaned = " + ".join(_CANONICAL_SPELLINGS.get(p, p) for p in parts)
+        return cleaned
+    return _CANONICAL_SPELLINGS.get(cleaned, cleaned)
+
+
 def normalise(text: str) -> str:
     return " ".join(text.strip().lower().replace("-", " ").split())
 

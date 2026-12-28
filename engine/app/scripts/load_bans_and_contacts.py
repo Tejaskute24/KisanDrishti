@@ -11,6 +11,8 @@ from pathlib import Path
 
 import psycopg
 
+from app.matching.matcher import canonical_ingredient
+
 NOTIFICATION_REF_RE = re.compile(r"\b(?:S\.O\.|G\.S\.R\.|SO|GSR)\s*\d+(?:\s*\([A-Z]\))?", re.IGNORECASE)
 
 
@@ -60,7 +62,7 @@ def load_bans(conn: psycopg.Connection, csv_path: Path, *, as_on: str, url: str)
             for idx, row in enumerate(csv.DictReader(f), start=1):
                 raw_status = (row.get("status") or "").lower()
                 status = "restricted" if raw_status == "restricted" else "banned"
-                ingredient = row["name"].strip().lower()
+                ingredient = canonical_ingredient(row["name"])
                 note = (row.get("details") or row["status"]).strip()
                 notif_ref = _extract_notification_ref(note)
                 cur.execute(
