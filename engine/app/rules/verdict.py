@@ -117,13 +117,23 @@ def _norm(value: str | None) -> str:
 
 
 def split_pests(pest_text: str | None) -> list[str]:
-    """Split a combined pest cell (e.g. 'Stem fly, semilooper' or 'A and B') into normalized pests."""
+    """Split a combined pest cell into clean normalized pest names."""
     import re
     raw = _norm(pest_text)
     if not raw:
         return []
-    parts = re.split(r"\s*(?:,|;|\band\b)\s*", raw)
-    return [p.strip() for p in parts if p.strip()]
+    raw = re.sub(r"^\s*pest\s*:\s*", "", raw)
+    parts = re.split(r"\s*(?:,|;|&|\band\b)\s*", raw)
+    cleaned: list[str] = []
+    for p in parts:
+        item = p.strip().lstrip("&").strip()
+        # Strip unmatched leading/trailing parentheses
+        if item.count("(") != item.count(")"):
+            item = item.replace("(", "").replace(")", "").strip()
+        item = re.sub(r"\s+", " ", item)
+        if item and item not in cleaned:
+            cleaned.append(item)
+    return cleaned
 
 
 def _split_components(ingredient: str) -> list[str]:
