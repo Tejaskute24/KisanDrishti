@@ -23,6 +23,23 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
+REQUIRED = ("page", "row_no", "crop", "pest", "ingredient", "formulation", "dose_text")
+
+
+def read_rows(csv_path: Path, *, activate: bool) -> list[dict[str, str]]:
+    # utf-8-sig also accepts CSVs saved by Excel with a byte order mark.
+    with csv_path.open("r", encoding="utf-8-sig", newline="") as f:
+        rows = list(csv.DictReader(f))
+    if not rows:
+        raise ValueError("CSV has no data rows")
+    needed = REQUIRED + (("verified_by", "verified_at") if activate else ())
+    for line, row in enumerate(rows, start=2):
+        missing = [k for k in needed if not (row.get(k) or "").strip()]
+        if missing:
+            raise ValueError(f"CSV record {line}: missing {', '.join(missing)}")
+    return rows
+
+
 def load_use_csv(
     conn: psycopg.Connection,
     csv_path: Path,
@@ -36,6 +53,8 @@ def load_use_csv(
     if actual_sha.lower() != expected_sha256.lower():
         raise ValueError(f"SHA-256 mismatch: expected {expected_sha256}, got {actual_sha}")
 
+    rows = read_rows(csv_path, activate=activate)
+
     inserted = 0
     with conn.cursor() as cur:
         if activate:
@@ -45,51 +64,49 @@ def load_use_csv(
             insert into registry_source (list_kind, as_on, file_sha256, url, active)
             values ('use', %s, %s, %s, %s)
             on conflict (list_kind, file_sha256)
-            do update set active = excluded.active
+            do update set active = registry_source.active or excluded.active
             returning id
             """,
             (as_on, actual_sha, url, activate),
         )
         source_id = cur.fetchone()[0]
 
-        with csv_path.open("r", encoding="utf-8", newline="") as f:
-            reader = csv.DictReader(f)
-            for row in reader:
-                verified_by = (row.get("verified_by") or "").strip() or None
-                verified_at = (row.get("verified_at") or "").strip() or None
-                if not verified_by:
-                    verified_at = None
-                wait_raw = (row.get("wait_days") or "").strip()
-                wait_days = int(wait_raw) if wait_raw != "" else None
-                cur.execute(
-                    """
-                    insert into registry_row (
-                        source_id, page, row_no, crop, pest, ingredient, formulation,
-                        percent, dose_ai_g_per_ha, dose_product_per_ha, dose_product_unit,
-                        dose_text, wait_days, verified_by, verified_at
-                    )
-                    values (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
-                    on conflict (source_id, page, row_no, pest) do nothing
-                    """,
-                    (
-                        source_id,
-                        int(row["page"]),
-                        int(row["row_no"]),
-                        row["crop"].strip().lower(),
-                        row["pest"].strip().lower(),
-                        row["ingredient"].strip().lower(),
-                        row["formulation"].strip(),
-                        float(row["percent"]) if row.get("percent") else None,
-                        float(row["dose_ai_g_per_ha"]) if row.get("dose_ai_g_per_ha") else None,
-                        float(row["dose_product_per_ha"]) if row.get("dose_product_per_ha") else None,
-                        (row.get("dose_product_unit") or "").strip() or None,
-                        row["dose_text"].strip(),
-                        wait_days,
-                        verified_by,
-                        verified_at,
-                    ),
+        for row in rows:
+            verified_by = (row.get("verified_by") or "").strip() or None
+            verified_at = (row.get("verified_at") or "").strip() or None
+            if not verified_by:
+                verified_at = None
+            wait_raw = (row.get("wait_days") or "").strip()
+            wait_days = int(wait_raw) if wait_raw != "" else None
+            cur.execute(
+                """
+                insert into registry_row (
+                    source_id, page, row_no, crop, pest, ingredient, formulation,
+                    percent, dose_ai_g_per_ha, dose_product_per_ha, dose_product_unit,
+                    dose_text, wait_days, verified_by, verified_at
                 )
-                inserted += cur.rowcount
+                values (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+                on conflict (source_id, page, row_no, pest) do nothing
+                """,
+                (
+                    source_id,
+                    int(row["page"]),
+                    int(row["row_no"]),
+                    row["crop"].strip().lower(),
+                    row["pest"].strip().lower(),
+                    row["ingredient"].strip().lower(),
+                    row["formulation"].strip(),
+                    float(row["percent"]) if row.get("percent") else None,
+                    float(row["dose_ai_g_per_ha"]) if row.get("dose_ai_g_per_ha") else None,
+                    float(row["dose_product_per_ha"]) if row.get("dose_product_per_ha") else None,
+                    (row.get("dose_product_unit") or "").strip() or None,
+                    row["dose_text"].strip(),
+                    wait_days,
+                    verified_by,
+                    verified_at,
+                ),
+            )
+            inserted += cur.rowcount
     conn.commit()
     return inserted
 
