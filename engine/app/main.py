@@ -204,11 +204,11 @@ def _load_alerts(conn: psycopg.Connection, district: str | None, crop: str, toda
         return []
     with conn.cursor() as cur:
         cur.execute(
-            """
+            r"""
             select kind, body, source, issued_on, valid_to, url, is_sample
             from bulletin
             where lower(district) = lower(%s)
-              and (crop is null or lower(crop) = lower(%s))
+              and (crop is null or trim(regexp_replace(lower(crop), '\s*\(.*\)\s*$', '')) = lower(%s))
               and issued_on >= (%s::date - 7)
               and (valid_to is null or valid_to >= %s::date)
             order by issued_on desc
