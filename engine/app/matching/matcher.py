@@ -123,53 +123,54 @@ def extract_products_from_text(
     *,
     lang: str | None = None,
 ) -> list[MatchCandidate]:
-    """Find distinct verified aliases or known ingredients inside a full sentence (mr/hi/en)."""
+    """Find distinct verified aliases or known ingredients inside a full sentence (mr/hi/en).
+
+    Matches longest terms first and removes matched text so mixtures like
+    'azoxystrobin + mancozeb' return one candidate instead of their components.
+    """
     norm_text = normalise(text)
     if not norm_text:
         return []
 
-    found: dict[str, MatchCandidate] = {}
-
-    def _contains_term(haystack: str, needle: str) -> bool:
-        if not needle:
-            return False
-        # Pad with spaces so both Latin and Devanagari phrases match whole tokens safely.
-        return f" {needle} " in f" {haystack} "
-
-    alias_list = list(aliases)
-    # Strip basic trailing punctuation while keeping Devanagari characters intact.
+    # Strip basic trailing punctuation while keeping Devanagari and '+' intact.
     cleaned_text = normalise("".join(ch if ch not in "?,.:;!()[]\"'" else " " for ch in norm_text))
+    # Normalize spacing around '+' so 'a+b', 'a +b', and 'a + b' match identically.
+    cleaned_text = " ".join(
+        " + ".join(p.strip() for p in cleaned_text.split("+") if p.strip()).split()
+    ) if "+" in cleaned_text else cleaned_text
 
-    for a in alias_list:
-        if lang and a.lang != lang:
+    def _norm_term(raw: str) -> str:
+        t = normalise(raw)
+        if "+" in t:
+            return " ".join(" + ".join(p.strip() for p in t.split("+") if p.strip()).split())
+        return t
+
+    terms: list[tuple[int, int, str, MatchCandidate]] = []
+    for a in aliases:
+        term = _norm_term(a.alias)
+        if not term:
             continue
-        term = normalise(a.alias)
-        if _contains_term(cleaned_text, term) and a.ingredient.lower() not in found:
-            found[a.ingredient.lower()] = MatchCandidate(
-                ingredient=a.ingredient,
-                formulation=a.formulation,
-                score=1.0,
-                source="exact_alias",
-            )
-
-    for a in alias_list:
-        term = normalise(a.alias)
-        if _contains_term(cleaned_text, term) and a.ingredient.lower() not in found:
-            found[a.ingredient.lower()] = MatchCandidate(
-                ingredient=a.ingredient,
-                formulation=a.formulation,
-                score=0.99,
-                source="exact_alias",
-            )
+        lang_prio = 0 if (lang and a.lang == lang) else 1
+        score = 1.0 if lang_prio == 0 else 0.99
+        terms.append((len(term), -lang_prio, term, MatchCandidate(a.ingredient, a.formulation, score, "exact_alias")))
 
     for ing in known_ingredients:
-        term = normalise(ing)
-        if _contains_term(cleaned_text, term) and ing.lower() not in found:
-            found[ing.lower()] = MatchCandidate(
-                ingredient=ing,
-                formulation=None,
-                score=1.0,
-                source="exact_ingredient",
-            )
+        term = _norm_term(ing)
+        if not term:
+            continue
+        terms.append((len(term), -2, term, MatchCandidate(ing, None, 1.0, "exact_ingredient")))
+
+    # Longest term first; prefer same-language alias / exact ingredient on ties.
+    terms.sort(key=lambda item: (item[0], item[1]), reverse=True)
+
+    remaining = f" {cleaned_text} "
+    found: dict[str, MatchCandidate] = {}
+    for _, _, term, candidate in terms:
+        needle = f" {term} "
+        if needle in remaining:
+            key = candidate.ingredient.lower()
+            if key not in found:
+                found[key] = candidate
+            remaining = remaining.replace(needle, " ")
 
     return list(found.values())
