@@ -39,18 +39,28 @@ Voice-first pesticide label check, spray logging, harvest readiness, and officia
 - Platform API (Render): `https://kisandrishti-1.onrender.com`
 - Engine API (Render): `uvicorn app.main:app --host 0.0.0.0 --port $PORT` (`SPEECH_MODE=off`, `DEMO_MODE=false`)
 
-## Quick Start
+## Quick Start (Fresh Database, No Manual SQL)
 
 1. Copy `.env.example` to `.env` and fill in your values.
-2. Apply SQL migrations `001`–`008` to PostgreSQL.
-3. Engine:
+2. Apply migrations (safe to re-run):
+   ```bash
+   cd engine
+   python -m app.scripts.apply_migrations
+   ```
+3. Load bans, crop-specific restrictions, contacts, aliases, and verified use rows (all safe to re-run):
+   ```bash
+   python -m app.scripts.load_bans_and_contacts
+   python -m app.scripts.load_aliases
+   python -m app.scripts.load_registry ../data/registry/use_soybean_onion_fixed.csv --as-on 2026-09-30 --url https://ppqs.gov.in/divisions/cib-rc/major-uses-of-pesticides --sha256 <SHA256> --activate --complete-crops soybean,onion
+   ```
+4. Engine:
    ```bash
    cd engine
    pip install -r requirements.txt
    python -m pytest -v
    uvicorn app.main:app --reload --port 8000
    ```
-4. Platform:
+5. Platform:
    ```bash
    cd platform
    npm install

@@ -16,6 +16,22 @@ import psycopg
 
 from app.matching.matcher import canonical_ingredient
 
+REPO_ROOT = Path(__file__).resolve().parents[3]
+
+
+def _load_dotenv_if_needed() -> None:
+    if os.environ.get("DATABASE_URL"):
+        return
+    for env_path in (REPO_ROOT / ".env", Path(".env")):
+        if not env_path.exists():
+            continue
+        for line in env_path.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                k, v = line.split("=", 1)
+                os.environ.setdefault(k.strip(), v.strip())
+        break
+
 
 def sha256_file(path: Path) -> str:
     h = hashlib.sha256()
@@ -50,6 +66,7 @@ def load_use_csv(
     url: str,
     expected_sha256: str,
     activate: bool,
+    complete_crops: list[str] | None = None,
 ) -> int:
     actual_sha = sha256_file(csv_path)
     if actual_sha.lower() != expected_sha256.lower():
@@ -109,6 +126,18 @@ def load_use_csv(
                 ),
             )
             inserted += cur.rowcount
+
+        for crop_name in complete_crops or []:
+            c = crop_name.strip().lower()
+            if c:
+                cur.execute(
+                    """
+                    insert into crop_coverage (source_id, crop, complete)
+                    values (%s, %s, true)
+                    on conflict (source_id, crop) do update set complete = true
+                    """,
+                    (source_id, c),
+                )
     conn.commit()
     return inserted
 
@@ -120,13 +149,20 @@ def main() -> int:
     parser.add_argument("--url", required=True, help="Source URL")
     parser.add_argument("--sha256", required=True, help="Expected 64-char SHA-256 hex")
     parser.add_argument("--activate", action="store_true")
+    parser.add_argument(
+        "--complete-crops",
+        default="",
+        help="Comma-separated list of crops explicitly verified as complete (e.g. soybean,onion)",
+    )
     args = parser.parse_args()
 
+    _load_dotenv_if_needed()
     db_url = os.environ.get("DATABASE_URL")
     if not db_url:
         print("DATABASE_URL is not set", file=sys.stderr)
         return 1
 
+    complete_crops = [c.strip().lower() for c in args.complete_crops.split(",") if c.strip()]
     with psycopg.connect(db_url) as conn:
         count = load_use_csv(
             conn,
@@ -135,6 +171,7 @@ def main() -> int:
             url=args.url,
             expected_sha256=args.sha256,
             activate=args.activate,
+            complete_crops=complete_crops,
         )
     print(f"Loaded {count} registry_row records.")
     return 0
