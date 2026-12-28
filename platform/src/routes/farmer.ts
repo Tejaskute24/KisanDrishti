@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getToday, type PlatformConfig } from "../lib/config.js";
 import { getPool } from "../lib/db.js";
 import { revalidateVerdicts } from "../lib/engine.js";
+import { asyncHandler, dateOnlySchema, formatDateOnly, uuidSchema } from "../lib/http.js";
 import { requireAuth, requireRole, type AuthenticatedRequest } from "../middleware/auth.js";
 import { computeHarvest } from "../services/harvest.js";
 
@@ -23,7 +24,7 @@ const createFieldSchema = z
 const createSeasonSchema = z
   .object({
     crop: z.string().min(1).max(60),
-    started_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    started_on: dateOnlySchema.optional(),
   })
   .strict();
 
@@ -31,7 +32,7 @@ const createLogSchema = z
   .object({
     season_id: z.string().uuid(),
     verdict_id: z.string().uuid(),
-    sprayed_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    sprayed_on: dateOnlySchema,
     client_key: z.string().uuid(),
   })
   .strict();
@@ -83,11 +84,11 @@ export function createFarmerRouter(config: PlatformConfig): Router {
     res.json({ ok: true, data: { deleted: true } });
   });
 
-  router.get("/fields", auth, requireRole("farmer"), async (req: AuthenticatedRequest, res: Response) => {
+  router.get("/fields", auth, requireRole("farmer"), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const pool = getPool(config);
     const { rows } = await pool.query(
       `select f.id, f.name, f.area_acres,
-              cs.id as season_id, cs.crop, cs.started_on
+              cs.id as season_id, cs.crop, cs.started_on::text as started_on
        from field f
        left join crop_season cs on cs.field_id = f.id and cs.closed_on is null
        where f.user_id = $1
@@ -99,11 +100,11 @@ export function createFarmerRouter(config: PlatformConfig): Router {
       name: r.name,
       area_acres: Number(r.area_acres),
       season: r.season_id
-        ? { id: r.season_id, crop: r.crop, started_on: r.started_on }
+        ? { id: r.season_id, crop: r.crop, started_on: formatDateOnly(r.started_on) }
         : null,
     }));
     res.json({ ok: true, data });
-  });
+  }));
 
   router.post("/fields", auth, requireRole("farmer"), async (req: AuthenticatedRequest, res: Response) => {
     const parsed = createFieldSchema.safeParse(req.body ?? {});
@@ -123,7 +124,11 @@ export function createFarmerRouter(config: PlatformConfig): Router {
     });
   });
 
-  router.post("/fields/:id/seasons", auth, requireRole("farmer"), async (req: AuthenticatedRequest, res: Response) => {
+  router.post("/fields/:id/seasons", auth, requireRole("farmer"), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    if (!uuidSchema.safeParse(req.params.id).success) {
+      res.status(400).json({ ok: false, error: { code: "VALIDATION", message: "Invalid field id" } });
+      return;
+    }
     const parsed = createSeasonSchema.safeParse(req.body ?? {});
     if (!parsed.success) {
       res.status(400).json({ ok: false, error: { code: "VALIDATION", message: parsed.error.message } });
@@ -149,7 +154,7 @@ export function createFarmerRouter(config: PlatformConfig): Router {
       );
       const { rows } = await client.query(
         `insert into crop_season (field_id, crop, started_on) values ($1, $2, $3)
-         returning id, field_id, crop, started_on, closed_on`,
+         returning id, field_id, crop, started_on::text as started_on, closed_on::text as closed_on`,
         [req.params.id, parsed.data.crop.toLowerCase(), startedOn]
       );
       await client.query("COMMIT");
@@ -160,9 +165,9 @@ export function createFarmerRouter(config: PlatformConfig): Router {
     } finally {
       client.release();
     }
-  });
+  }));
 
-  router.post("/log", auth, requireRole("farmer"), async (req: AuthenticatedRequest, res: Response) => {
+  router.post("/log", auth, requireRole("farmer"), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const parsed = createLogSchema.safeParse(req.body ?? {});
     if (!parsed.success) {
       res.status(400).json({ ok: false, error: { code: "VALIDATION", message: parsed.error.message } });
@@ -176,7 +181,7 @@ export function createFarmerRouter(config: PlatformConfig): Router {
     const pool = getPool(config);
     // Idempotency check
     const existing = await pool.query(
-      `select id, season_id, verdict_id, sprayed_on, corrected_at from spray_log where user_id = $1 and client_key = $2`,
+      `select id, season_id, verdict_id, sprayed_on::text as sprayed_on, corrected_at from spray_log where user_id = $1 and client_key = $2`,
       [req.user!.id, parsed.data.client_key]
     );
     if (existing.rows[0]) {
@@ -186,7 +191,7 @@ export function createFarmerRouter(config: PlatformConfig): Router {
     }
 
     const seasonRes = await pool.query(
-      `select cs.id, cs.crop, cs.started_on, cs.closed_on
+      `select cs.id, cs.crop, cs.started_on::text as started_on, cs.closed_on::text as closed_on
        from crop_season cs
        join field f on f.id = cs.field_id
        where cs.id = $1 and f.user_id = $2`,
@@ -197,7 +202,8 @@ export function createFarmerRouter(config: PlatformConfig): Router {
       res.status(404).json({ ok: false, error: { code: "NOT_FOUND", message: "Open season not found" } });
       return;
     }
-    if (parsed.data.sprayed_on < String(season.started_on).slice(0, 10)) {
+    const startedOnStr = formatDateOnly(season.started_on);
+    if (startedOnStr && parsed.data.sprayed_on < startedOnStr) {
       res.status(400).json({ ok: false, error: { code: "VALIDATION", message: "Spray date is before season start" } });
       return;
     }
@@ -219,14 +225,14 @@ export function createFarmerRouter(config: PlatformConfig): Router {
     const { rows } = await pool.query(
       `insert into spray_log (season_id, user_id, verdict_id, sprayed_on, client_key)
        values ($1, $2, $3, $4, $5)
-       returning id, season_id, verdict_id, sprayed_on, corrected_at`,
+       returning id, season_id, verdict_id, sprayed_on::text as sprayed_on, corrected_at`,
       [parsed.data.season_id, req.user!.id, parsed.data.verdict_id, parsed.data.sprayed_on, parsed.data.client_key]
     );
     const harvest = await computeSeasonHarvest(pool, config, req.user!.id, parsed.data.season_id);
     res.status(201).json({ ok: true, data: { entry: rows[0], harvest } });
-  });
+  }));
 
-  router.get("/log", auth, requireRole("farmer"), async (req: AuthenticatedRequest, res: Response) => {
+  router.get("/log", auth, requireRole("farmer"), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const seasonId = String(req.query.season_id ?? "");
     if (!z.string().uuid().safeParse(seasonId).success) {
       res.status(400).json({ ok: false, error: { code: "VALIDATION", message: "Valid season_id is required" } });
@@ -234,7 +240,7 @@ export function createFarmerRouter(config: PlatformConfig): Router {
     }
     const pool = getPool(config);
     const { rows } = await pool.query(
-      `select sl.id, sl.sprayed_on, sl.corrected_at, sl.verdict_id,
+      `select sl.id, sl.sprayed_on::text as sprayed_on, sl.corrected_at, sl.verdict_id,
               v.ingredient, v.formulation, v.status, v.wait_days
        from spray_log sl
        join verdict v on v.id = sl.verdict_id
@@ -244,14 +250,18 @@ export function createFarmerRouter(config: PlatformConfig): Router {
     );
     const harvest = await computeSeasonHarvest(pool, config, req.user!.id, seasonId);
     res.json({ ok: true, data: { entries: rows, harvest } });
-  });
+  }));
 
-  router.post("/log/:id/correct", auth, requireRole("farmer"), async (req: AuthenticatedRequest, res: Response) => {
+  router.post("/log/:id/correct", auth, requireRole("farmer"), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    if (!uuidSchema.safeParse(req.params.id).success) {
+      res.status(400).json({ ok: false, error: { code: "VALIDATION", message: "Invalid spray log id" } });
+      return;
+    }
     const pool = getPool(config);
     const { rows } = await pool.query(
       `update spray_log set corrected_at = coalesce(corrected_at, now())
        where id = $1 and user_id = $2
-       returning id, season_id, sprayed_on, corrected_at`,
+       returning id, season_id, sprayed_on::text as sprayed_on, corrected_at`,
       [req.params.id, req.user!.id]
     );
     if (!rows[0]) {
@@ -260,9 +270,9 @@ export function createFarmerRouter(config: PlatformConfig): Router {
     }
     const harvest = await computeSeasonHarvest(pool, config, req.user!.id, rows[0].season_id);
     res.json({ ok: true, data: { entry: rows[0], harvest } });
-  });
+  }));
 
-  router.get("/alerts", auth, requireRole("farmer"), async (req: AuthenticatedRequest, res: Response) => {
+  router.get("/alerts", auth, requireRole("farmer"), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const pool = getPool(config);
     const today = getToday(config);
     const userRes = await pool.query<{ district: string | null }>(
@@ -272,7 +282,7 @@ export function createFarmerRouter(config: PlatformConfig): Router {
     const district = userRes.rows[0]?.district;
     const alertsRes = district
       ? await pool.query(
-          `select kind, source, district, crop, pest, body, url, issued_on, valid_to, is_sample
+          `select kind, source, district, crop, pest, body, url, issued_on::text as issued_on, valid_to::text as valid_to, is_sample
            from bulletin
            where lower(district) = lower($1)
              and issued_on >= ($2::date - 7)
@@ -286,7 +296,7 @@ export function createFarmerRouter(config: PlatformConfig): Router {
       [req.user!.id]
     );
     res.json({ ok: true, data: { alerts: alertsRes.rows, notices: noticesRes.rows } });
-  });
+  }));
 
   router.get("/help", auth, requireRole("farmer"), async (req: AuthenticatedRequest, res: Response) => {
     const pool = getPool(config);

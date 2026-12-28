@@ -116,8 +116,27 @@ def _norm(value: str | None) -> str:
     return (value or "").strip().lower()
 
 
+def split_pests(pest_text: str | None) -> list[str]:
+    """Split a combined pest cell (e.g. 'Stem fly, semilooper' or 'A and B') into normalized pests."""
+    import re
+    raw = _norm(pest_text)
+    if not raw:
+        return []
+    parts = re.split(r"\s*(?:,|;|\band\b)\s*", raw)
+    return [p.strip() for p in parts if p.strip()]
+
+
+def _split_components(ingredient: str) -> list[str]:
+    """Split a mixture ingredient (e.g. 'a + b') into normalized component names."""
+    return [part.strip() for part in _norm(ingredient).split("+") if part.strip()]
+
+
 def _ban_matches(rule: BanRuleRecord, ingredient: str, crop: str) -> bool:
-    if _norm(rule.ingredient) != _norm(ingredient):
+    rule_ing = _norm(rule.ingredient)
+    if not rule_ing:
+        return False
+    components = _split_components(ingredient)
+    if rule_ing != _norm(ingredient) and rule_ing not in components:
         return False
     return rule.crop is None or _norm(rule.crop) == _norm(crop)
 
@@ -243,7 +262,7 @@ def evaluate_verdict(
         if r.verified_at is not None
         and _norm(r.crop) == crop
         and _norm(r.ingredient) == ingredient
-        and (pest is None or _norm(r.pest) == pest)
+        and (pest is None or _norm(r.pest) == pest or pest in split_pests(r.pest))
     ]
 
     # 5 & 6. No verified use row -> NOT_APPROVED only when crop coverage is complete

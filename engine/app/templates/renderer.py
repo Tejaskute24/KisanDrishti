@@ -54,6 +54,21 @@ def number_check(text: str, verdict: dict) -> bool:
     return spoken_nums.issubset(allowed)
 
 
+def _format_spoken_dose(dose: dict) -> str:
+    """Build a short spoken dose from verified numeric fields without raw 'Crop:/Target:' row text."""
+    per_acre = dose.get("product_per_acre_approx")
+    unit = dose.get("unit") or ""
+    ai_ha = dose.get("ai_g_per_ha")
+    if per_acre is not None and unit:
+        return f"about {per_acre} {unit} per acre"
+    if ai_ha is not None:
+        return f"{ai_ha} g a.i. per hectare"
+    raw_text = (dose.get("text") or "").strip()
+    if raw_text.lower().startswith("crop:"):
+        return ""
+    return raw_text
+
+
 def render_verdict_speech(lang: str, verdict: dict) -> str:
     tpl = load_templates(lang)
     status = verdict.get("status")
@@ -63,7 +78,7 @@ def render_verdict_speech(lang: str, verdict: dict) -> str:
 
     if status == "registered":
         dose = verdict.get("dose") or {}
-        dose_text = dose.get("text") or ""
+        dose_text = _format_spoken_dose(dose)
         wait_days = verdict.get("wait_days")
         if wait_days is None:
             text = tpl["registered_unknown_wait"].format(
@@ -78,11 +93,15 @@ def render_verdict_speech(lang: str, verdict: dict) -> str:
                 wait_days=wait_days,
             )
     elif status == "banned":
-        ref = (verdict.get("ban") or {}).get("ref") or ""
+        ref = ((verdict.get("ban") or {}).get("ref") or "").strip()
         text = tpl["banned"].format(ingredient=ingredient, ref=ref)
+        if not ref:
+            text = text.replace("See notification .", "").replace("अधिसूचना  पहा.", "").replace("अधिसूचना  देखें.", "").strip()
     elif status == "restricted":
-        ref = (verdict.get("ban") or {}).get("ref") or ""
+        ref = ((verdict.get("ban") or {}).get("ref") or "").strip()
         text = tpl["restricted"].format(ingredient=ingredient, ref=ref)
+        if not ref:
+            text = text.replace("See notification .", "").replace("अधिसूचना  पहा.", "").replace("अधिसूचना  देखें.", "").strip()
     elif status == "not_approved":
         text = tpl["not_approved"].format(ingredient=ingredient, crop=crop)
     else:

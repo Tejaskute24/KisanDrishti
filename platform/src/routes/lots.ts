@@ -2,7 +2,10 @@ import { Router, type Response } from "express";
 import { z } from "zod";
 import { getToday, type PlatformConfig } from "../lib/config.js";
 import { getPool } from "../lib/db.js";
+import { revalidateVerdicts } from "../lib/engine.js";
+import { asyncHandler, uuidSchema } from "../lib/http.js";
 import { requireAuth, requireRole, type AuthenticatedRequest } from "../middleware/auth.js";
+import { computeHarvest } from "../services/harvest.js";
 import { computeSeasonHarvest } from "./farmer.js";
 
 const createLotSchema = z
@@ -96,7 +99,11 @@ export function createLotsRouter(config: PlatformConfig): Router {
     });
   });
 
-  router.post("/lots/:id/share", auth, requireRole("farmer"), async (req: AuthenticatedRequest, res: Response) => {
+  router.post("/lots/:id/share", auth, requireRole("farmer"), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    if (!uuidSchema.safeParse(req.params.id).success) {
+      res.status(400).json({ ok: false, error: { code: "VALIDATION", message: "Invalid lot id" } });
+      return;
+    }
     const parsed = shareLotSchema.safeParse(req.body ?? {});
     if (!parsed.success) {
       res.status(400).json({ ok: false, error: { code: "VALIDATION", message: parsed.error.message } });
@@ -111,6 +118,11 @@ export function createLotsRouter(config: PlatformConfig): Router {
       res.status(404).json({ ok: false, error: { code: "NOT_FOUND", message: "Lot not found" } });
       return;
     }
+    const orgRes = await pool.query(`select id from organisation where id = $1`, [parsed.data.org_id]);
+    if (!orgRes.rows[0]) {
+      res.status(404).json({ ok: false, error: { code: "NOT_FOUND", message: "Organisation not found" } });
+      return;
+    }
     await pool.query(
       `insert into lot_share (lot_id, org_id, granted_at, revoked_at)
        values ($1, $2, now(), null)
@@ -119,9 +131,13 @@ export function createLotsRouter(config: PlatformConfig): Router {
       [req.params.id, parsed.data.org_id]
     );
     res.json({ ok: true, data: { lot_id: req.params.id, org_id: parsed.data.org_id, shared: true } });
-  });
+  }));
 
-  router.delete("/lots/:id/share/:orgId", auth, requireRole("farmer"), async (req: AuthenticatedRequest, res: Response) => {
+  router.delete("/lots/:id/share/:orgId", auth, requireRole("farmer"), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    if (!uuidSchema.safeParse(req.params.id).success || !uuidSchema.safeParse(req.params.orgId).success) {
+      res.status(400).json({ ok: false, error: { code: "VALIDATION", message: "Invalid lot or organisation id" } });
+      return;
+    }
     const pool = getPool(config);
     const lotRes = await pool.query(`select id from lot where id = $1 and user_id = $2`, [
       req.params.id,
@@ -136,7 +152,7 @@ export function createLotsRouter(config: PlatformConfig): Router {
       [req.params.id, req.params.orgId]
     );
     res.json({ ok: true, data: { lot_id: req.params.id, org_id: req.params.orgId, revoked: true } });
-  });
+  }));
 
   router.get("/org/me", auth, requireRole("fpo", "buyer"), async (req: AuthenticatedRequest, res: Response) => {
     const pool = getPool(config);
@@ -169,7 +185,86 @@ export function createLotsRouter(config: PlatformConfig): Router {
     res.json({ ok: true, data: rows });
   });
 
-  router.get("/org/lots", auth, requireRole("fpo", "buyer"), async (req: AuthenticatedRequest, res: Response) => {
+  async function batchComputeSeasonHarvests(
+    pool: ReturnType<typeof getPool>,
+    lots: Array<{ season_id: string; user_id: string }>
+  ) {
+    const result = new Map<string, ReturnType<typeof computeHarvest>>();
+    if (lots.length === 0) return result;
+
+    const seasonIds = [...new Set(lots.map((l) => l.season_id))];
+    const { rows } = await pool.query<{
+      season_id: string;
+      user_id: string;
+      id: string;
+      verdict_id: string;
+      ingredient: string | null;
+      sprayed_on: string;
+      status: "registered" | "restricted" | "banned" | "not_approved" | "unknown";
+      wait_days: number | null;
+      corrected_at: string | null;
+    }>(
+      `select sl.season_id, sl.user_id, sl.id, sl.verdict_id, v.ingredient,
+              sl.sprayed_on::text as sprayed_on, v.status, v.wait_days, sl.corrected_at::text as corrected_at
+       from spray_log sl
+       join verdict v on v.id = sl.verdict_id
+       where sl.season_id = any($1::uuid[]) and sl.corrected_at is null`,
+      [seasonIds]
+    );
+
+    const bySeason = new Map<string, typeof rows>();
+    const verdictIds = new Set<string>();
+    for (const r of rows) {
+      const list = bySeason.get(r.season_id) ?? [];
+      list.push(r);
+      bySeason.set(r.season_id, list);
+      verdictIds.add(r.verdict_id);
+    }
+
+    const reval = verdictIds.size > 0
+      ? await revalidateVerdicts(config, [...verdictIds])
+      : { available: true, items: [] as Array<{ verdict_id: string; status: "registered" | "restricted" | "banned" | "not_approved" | "unknown"; wait_days: number | null; changed: "since_banned" | "label_changed" | null }> };
+
+    if (!reval.available) {
+      for (const l of lots) {
+        const key = `${l.user_id}:${l.season_id}`;
+        const entries = bySeason.get(l.season_id) ?? [];
+        result.set(
+          key,
+          entries.length === 0
+            ? computeHarvest([])
+            : { status: "unknown", ready_after: null, reason: "recheck_unavailable", windows: [] }
+        );
+      }
+      return result;
+    }
+
+    const byVerdict = new Map(reval.items.map((item) => [item.verdict_id, item]));
+    for (const l of lots) {
+      const key = `${l.user_id}:${l.season_id}`;
+      const entries = (bySeason.get(l.season_id) ?? []).filter((e) => e.user_id === l.user_id);
+      result.set(
+        key,
+        computeHarvest(
+          entries.map((r) => {
+            const check = byVerdict.get(r.verdict_id);
+            return {
+              spray_id: r.id,
+              ingredient: r.ingredient,
+              sprayed_on: r.sprayed_on,
+              wait_days: check ? check.wait_days : r.wait_days,
+              status: check ? check.status : r.status,
+              corrected_at: r.corrected_at,
+              recheck_changed: check ? check.changed : null,
+            };
+          })
+        )
+      );
+    }
+    return result;
+  }
+
+  router.get("/org/lots", auth, requireRole("fpo", "buyer"), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const pool = getPool(config);
     const today = getToday(config);
     const { rows } = await pool.query(
@@ -185,28 +280,27 @@ export function createLotsRouter(config: PlatformConfig): Router {
       [req.user!.id]
     );
 
-    const out = await Promise.all(
-      rows.map(async (r) => {
-        const liveHarvest = await computeSeasonHarvest(pool, config, r.user_id, r.season_id);
-        const snapHarvest = r.declaration?.harvest ?? { status: "unknown", ready_after: null, reason: null };
-        const changedSinceShared =
-          JSON.stringify(liveHarvest.ready_after) !== JSON.stringify(snapHarvest.ready_after) ||
-          liveHarvest.status !== snapHarvest.status;
-        return {
-          id: r.id,
-          farmer_label: String(r.user_id).slice(0, 8),
-          district: r.district,
-          crop: r.crop,
-          quantity_kg: Number(r.quantity_kg),
-          badge: computeBadge(liveHarvest, today),
-          harvest: liveHarvest,
-          changed_since_shared: changedSinceShared,
-          granted_at: r.granted_at,
-        };
-      })
-    );
+    const harvestMap = await batchComputeSeasonHarvests(pool, rows);
+    const out = rows.map((r) => {
+      const liveHarvest = harvestMap.get(`${r.user_id}:${r.season_id}`) ?? computeHarvest([]);
+      const snapHarvest = r.declaration?.harvest ?? { status: "unknown", ready_after: null, reason: null };
+      const changedSinceShared =
+        JSON.stringify(liveHarvest.ready_after) !== JSON.stringify(snapHarvest.ready_after) ||
+        liveHarvest.status !== snapHarvest.status;
+      return {
+        id: r.id,
+        farmer_label: String(r.user_id).slice(0, 8),
+        district: r.district,
+        crop: r.crop,
+        quantity_kg: Number(r.quantity_kg),
+        badge: computeBadge(liveHarvest, today),
+        harvest: liveHarvest,
+        changed_since_shared: changedSinceShared,
+        granted_at: r.granted_at,
+      };
+    });
     res.json({ ok: true, data: out });
-  });
+  }));
 
   router.get("/org/lots/:id", auth, requireRole("fpo", "buyer"), async (req: AuthenticatedRequest, res: Response) => {
     const pool = getPool(config);
@@ -253,7 +347,7 @@ export function createLotsRouter(config: PlatformConfig): Router {
     });
   });
 
-  router.get("/org/summary", auth, requireRole("fpo", "buyer"), async (req: AuthenticatedRequest, res: Response) => {
+  router.get("/org/summary", auth, requireRole("fpo", "buyer"), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const pool = getPool(config);
     const today = getToday(config);
     const { rows } = await pool.query(
@@ -269,8 +363,9 @@ export function createLotsRouter(config: PlatformConfig): Router {
     weekLater.setUTCDate(weekLater.getUTCDate() + 7);
     const weekLaterStr = weekLater.toISOString().slice(0, 10);
 
+    const harvestMap = await batchComputeSeasonHarvests(pool, rows);
     for (const r of rows) {
-      const h = await computeSeasonHarvest(pool, config, r.user_id, r.season_id);
+      const h = harvestMap.get(`${r.user_id}:${r.season_id}`) ?? computeHarvest([]);
       const badge = computeBadge(h, today);
       if (badge === "flagged") summary.flagged += 1;
       else if (badge === "cannot_verify") summary.cannot_verify += 1;
@@ -279,7 +374,7 @@ export function createLotsRouter(config: PlatformConfig): Router {
       }
     }
     res.json({ ok: true, data: summary });
-  });
+  }));
 
   return router;
 }

@@ -10,10 +10,12 @@ from uuid import UUID
 import jwt
 import psycopg
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.config import Settings, get_today, load_settings
+from app.matching.matcher import BrandAlias, extract_products_from_text, match_product
 from app.rules.verdict import (
     BanRuleRecord,
     CoverageInfo,
@@ -21,6 +23,7 @@ from app.rules.verdict import (
     VerdictQuery,
     VerdictResult,
     evaluate_verdict,
+    split_pests,
 )
 from app.speech.provider import OffSpeechProvider, RemoteSpeechProvider, SpeechProvider
 from app.templates.renderer import load_templates, render_verdict_speech
@@ -242,6 +245,56 @@ def _load_contacts(conn: psycopg.Connection, district: str | None) -> list[dict[
     return [{"name": r[0], "phone": r[1], "source_url": r[2]} for r in rows]
 
 
+def _load_aliases_and_ingredients(conn: psycopg.Connection) -> tuple[list[BrandAlias], list[str]]:
+    aliases: list[BrandAlias] = []
+    ingredients: set[str] = set()
+    with conn.cursor() as cur:
+        cur.execute("select alias, lang, ingredient, formulation from brand_map")
+        for alias, lang, ing, form in cur.fetchall():
+            aliases.append(BrandAlias(alias=alias, lang=lang, ingredient=ing, formulation=form))
+        cur.execute(
+            """
+            select distinct lower(rr.ingredient)
+            from registry_row rr
+            join registry_source rs on rs.id = rr.source_id
+            where rs.active = true and rr.verified_at is not null
+            """
+        )
+        for (ing,) in cur.fetchall():
+            if ing:
+                ingredients.add(ing)
+        cur.execute(
+            """
+            select distinct lower(br.ingredient)
+            from ban_rule br
+            join registry_source rs on rs.id = br.source_id
+            where rs.active = true and br.verified_at is not null
+            """
+        )
+        for (ing,) in cur.fetchall():
+            if ing:
+                ingredients.add(ing)
+    return aliases, sorted(ingredients)
+
+
+def _load_crop_pests(conn: psycopg.Connection, crop: str) -> list[str]:
+    pests: set[str] = set()
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            select distinct rr.pest
+            from registry_row rr
+            join registry_source rs on rs.id = rr.source_id
+            where rs.active = true and rr.verified_at is not null and lower(rr.crop) = lower(%s)
+            """,
+            (crop,),
+        )
+        for (pest_cell,) in cur.fetchall():
+            for p in split_pests(pest_cell):
+                pests.add(p)
+    return sorted(pests)
+
+
 @app.get("/health")
 def health() -> dict[str, Any]:
     return _ok({
@@ -257,12 +310,24 @@ def registry_check(
     pest: str | None = Query(default=None),
     product: str = Query(..., min_length=1),
     formulation: str | None = Query(default=None),
+    lang: str = Query(default="en", pattern="^(mr|hi|en)$"),
     _user: dict[str, Any] = Depends(require_user),
 ) -> dict[str, Any]:
     with get_conn() as conn:
-        rows, bans, cov = _load_active_registry_data(conn, crop, product)
+        aliases, known_ingredients = _load_aliases_and_ingredients(conn)
+        in_text = extract_products_from_text(product, aliases, known_ingredients, lang=lang)
+        canonical: str | None = None
+        if len(in_text) == 1:
+            canonical = in_text[0].ingredient
+            formulation = formulation or in_text[0].formulation
+        elif len(in_text) == 0:
+            matches = match_product(product, aliases, known_ingredients, lang=lang)
+            if matches and matches[0].source in ("exact_alias", "exact_ingredient"):
+                canonical = matches[0].ingredient
+                formulation = formulation or matches[0].formulation
+        rows, bans, cov = _load_active_registry_data(conn, crop, canonical)
         result = evaluate_verdict(
-            VerdictQuery(crop=crop, pest=pest, ingredient=product, formulation=formulation),
+            VerdictQuery(crop=crop, pest=pest, ingredient=canonical, formulation=formulation),
             rows,
             bans,
             cov,
@@ -300,7 +365,7 @@ def ask_typed(
         if body.session_id:
             with conn.cursor() as cur:
                 cur.execute(
-                    "select slots, pending from ask_session where id = %s and user_id = %s",
+                    "select slots, pending, expires_at from ask_session where id = %s and user_id = %s",
                     (str(body.session_id), str(user_id)),
                 )
                 sess = cur.fetchone()
@@ -308,14 +373,32 @@ def ask_typed(
                     raise HTTPException(status_code=404, detail="Session not found")
                 slots = dict(sess[0])
                 pending = sess[1]
+                expires_at = sess[2]
+                if expires_at is not None:
+                    now_utc = datetime.now(timezone.utc)
+                    exp = expires_at if expires_at.tzinfo else expires_at.replace(tzinfo=timezone.utc)
+                    if exp < now_utc:
+                        raise HTTPException(status_code=400, detail="Session expired; please start a new question")
                 crop = crop or slots.get("crop", "")
-                product = product or slots.get("product", "")
+                product = slots.get("product", "") or product
                 pest = pest or slots.get("pest")
                 formulation = formulation or slots.get("formulation")
                 if pending == "pest" and body.answer:
                     pest = body.answer
                 elif pending == "formulation" and body.answer:
                     formulation = body.answer
+                elif pending == "confirm" and body.answer:
+                    if body.answer.lower() == "yes":
+                        product = slots.get("candidate", product)
+                    else:
+                        return _ok({
+                            "type": "question",
+                            "session_id": str(body.session_id),
+                            "ask": "packet_photo",
+                            "prompt": load_templates(body.lang).get("ask_packet_photo", "Please take a photo of the packet."),
+                            "choices": [{"id": "skip", "label": "Skip"}],
+                            "speech": {"audio_key": None},
+                        })
         elif body.season_id and not crop:
             with conn.cursor() as cur:
                 cur.execute(
@@ -334,8 +417,58 @@ def ask_typed(
         if not crop:
             raise HTTPException(status_code=400, detail="crop or season_id is required")
 
+        # Resolve raw user text against brand_map & active known ingredients.
+        canonical_product: str | None = None
+        if product:
+            aliases, known_ingredients = _load_aliases_and_ingredients(conn)
+            in_text = extract_products_from_text(product, aliases, known_ingredients, lang=body.lang)
+            if len(in_text) >= 2:
+                tpl = load_templates(body.lang)
+                return _ok({
+                    "type": "question",
+                    "session_id": str(body.session_id) if body.session_id else None,
+                    "ask": "product",
+                    "notice": "tank_mix_not_checked",
+                    "prompt": tpl.get("two_products", "Tank mix compatibility is not checked. Please pick one product."),
+                    "choices": [{"id": c.ingredient, "label": c.ingredient} for c in in_text],
+                    "speech": {"audio_key": None},
+                })
+            if len(in_text) == 1:
+                canonical_product = in_text[0].ingredient
+                formulation = formulation or in_text[0].formulation
+            else:
+                matches = match_product(product, aliases, known_ingredients, lang=body.lang)
+                if matches and matches[0].source in ("exact_alias", "exact_ingredient"):
+                    canonical_product = matches[0].ingredient
+                    formulation = formulation or matches[0].formulation
+                elif matches and not body.session_id:
+                    cand = matches[0].ingredient
+                    with conn.cursor() as cur:
+                        expires = datetime.now(timezone.utc) + timedelta(minutes=15)
+                        cur.execute(
+                            """
+                            insert into ask_session (user_id, slots, pending, expires_at)
+                            values (%s, %s::jsonb, 'confirm', %s)
+                            returning id
+                            """,
+                            (str(user_id), json.dumps({"crop": crop, "product": product, "candidate": cand, "pest": pest}), expires),
+                        )
+                        sid = str(cur.fetchone()[0])
+                        conn.commit()
+                    return _ok({
+                        "type": "question",
+                        "session_id": sid,
+                        "ask": "confirm",
+                        "prompt": f"Did you mean {cand}?",
+                        "choices": [{"id": "yes", "label": "Yes"}, {"id": "no", "label": "No"}],
+                        "speech": {"audio_key": None},
+                    })
+
         if not pest:
             tpl = load_templates(body.lang)
+            crop_pests = _load_crop_pests(conn, crop)
+            choices = [{"id": p, "label": p} for p in crop_pests]
+            choices.append({"id": "other_or_not_sure", "label": "Other / Not sure"})
             with conn.cursor() as cur:
                 expires = datetime.now(timezone.utc) + timedelta(minutes=15)
                 cur.execute(
@@ -344,7 +477,7 @@ def ask_typed(
                     values (%s, %s::jsonb, 'pest', %s)
                     returning id
                     """,
-                    (str(user_id), json.dumps({"crop": crop, "product": product}), expires),
+                    (str(user_id), json.dumps({"crop": crop, "product": canonical_product or product}), expires),
                 )
                 sid = str(cur.fetchone()[0])
                 conn.commit()
@@ -353,13 +486,13 @@ def ask_typed(
                 "session_id": sid,
                 "ask": "pest",
                 "prompt": tpl["ask_pest"],
-                "choices": [{"id": "other_or_not_sure", "label": "Other / Not sure"}],
+                "choices": choices,
                 "speech": {"audio_key": None},
             })
 
-        rows, bans, cov = _load_active_registry_data(conn, crop, product or None)
+        rows, bans, cov = _load_active_registry_data(conn, crop, canonical_product)
         result: VerdictResult = evaluate_verdict(
-            VerdictQuery(crop=crop, pest=pest, ingredient=product or None, formulation=formulation),
+            VerdictQuery(crop=crop, pest=pest, ingredient=canonical_product, formulation=formulation),
             rows,
             bans,
             cov,
@@ -494,7 +627,9 @@ async def ask_audio(
     season_id: UUID | None = Form(default=None),
     crop: str | None = Form(default=None),
     pest: str | None = Form(default=None),
+    formulation: str | None = Form(default=None),
     session_id: UUID | None = Form(default=None),
+    answer: str | None = Form(default=None),
     user: dict[str, Any] = Depends(require_user),
 ) -> dict[str, Any]:
     if lang not in ("mr", "hi", "en"):
@@ -526,14 +661,16 @@ async def ask_audio(
         raise HTTPException(status_code=400, detail="Audio unclear; please repeat or type your question")
 
     req = AskJsonRequest(
-        text=transcript.text,
+        text=None if session_id else transcript.text,
         lang=lang,
         season_id=season_id,
         crop=crop,
         pest=pest,
+        formulation=formulation,
         session_id=session_id,
+        answer=answer or (transcript.text if session_id else None),
     )
-    return ask_typed(req, user)
+    return await run_in_threadpool(ask_typed, req, user)
 
 
 @app.post("/photo/packet")

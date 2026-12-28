@@ -10,6 +10,7 @@ import {
 } from "../lib/auth.js";
 import type { PlatformConfig } from "../lib/config.js";
 import { getPool } from "../lib/db.js";
+import { asyncHandler } from "../lib/http.js";
 
 const deviceSignupSchema = z
   .object({
@@ -56,7 +57,7 @@ export function createAuthRouter(config: PlatformConfig): Router {
     return { access_token: accessToken, refresh_token: refreshToken };
   }
 
-  router.post("/device", async (req: Request, res: Response) => {
+  router.post("/device", asyncHandler(async (req: Request, res: Response) => {
     const parsed = deviceSignupSchema.safeParse(req.body ?? {});
     if (!parsed.success) {
       res.status(400).json({ ok: false, error: { code: "VALIDATION", message: parsed.error.message } });
@@ -77,9 +78,9 @@ export function createAuthRouter(config: PlatformConfig): Router {
       ok: true,
       data: { user_id: userId, device_secret: deviceSecret, ...tokens },
     });
-  });
+  }));
 
-  router.post("/device/login", async (req: Request, res: Response) => {
+  router.post("/device/login", asyncHandler(async (req: Request, res: Response) => {
     const parsed = deviceLoginSchema.safeParse(req.body ?? {});
     if (!parsed.success) {
       res.status(400).json({ ok: false, error: { code: "VALIDATION", message: parsed.error.message } });
@@ -103,9 +104,9 @@ export function createAuthRouter(config: PlatformConfig): Router {
     }
     const tokens = await issueTokenPair(user.id, user.role);
     res.json({ ok: true, data: { user_id: user.id, ...tokens } });
-  });
+  }));
 
-  router.post("/login", async (req: Request, res: Response) => {
+  router.post("/login", asyncHandler(async (req: Request, res: Response) => {
     const parsed = emailLoginSchema.safeParse(req.body ?? {});
     if (!parsed.success) {
       res.status(400).json({ ok: false, error: { code: "VALIDATION", message: parsed.error.message } });
@@ -123,9 +124,9 @@ export function createAuthRouter(config: PlatformConfig): Router {
     }
     const tokens = await issueTokenPair(user.id, user.role);
     res.json({ ok: true, data: { user_id: user.id, role: user.role, ...tokens } });
-  });
+  }));
 
-  router.post("/refresh", async (req: Request, res: Response) => {
+  router.post("/refresh", asyncHandler(async (req: Request, res: Response) => {
     const parsed = refreshSchema.safeParse(req.body ?? {});
     if (!parsed.success) {
       res.status(400).json({ ok: false, error: { code: "VALIDATION", message: parsed.error.message } });
@@ -186,9 +187,9 @@ export function createAuthRouter(config: PlatformConfig): Router {
     } finally {
       client.release();
     }
-  });
+  }));
 
-  router.post("/logout", async (req: Request, res: Response) => {
+  router.post("/logout", asyncHandler(async (req: Request, res: Response) => {
     const parsed = refreshSchema.safeParse(req.body ?? {});
     if (!parsed.success) {
       res.status(400).json({ ok: false, error: { code: "VALIDATION", message: parsed.error.message } });
@@ -201,7 +202,7 @@ export function createAuthRouter(config: PlatformConfig): Router {
       [tokenHash]
     );
     res.json({ ok: true, data: { logged_out: true } });
-  });
+  }));
 
   return router;
 }

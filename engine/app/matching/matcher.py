@@ -99,3 +99,62 @@ def match_product(
             break
 
     return candidates
+
+
+def extract_products_from_text(
+    text: str,
+    aliases: Iterable[BrandAlias],
+    known_ingredients: Iterable[str],
+    *,
+    lang: str | None = None,
+) -> list[MatchCandidate]:
+    """Find distinct verified aliases or known ingredients inside a full sentence (mr/hi/en)."""
+    norm_text = normalise(text)
+    if not norm_text:
+        return []
+
+    found: dict[str, MatchCandidate] = {}
+
+    def _contains_term(haystack: str, needle: str) -> bool:
+        if not needle:
+            return False
+        # Pad with spaces so both Latin and Devanagari phrases match whole tokens safely.
+        return f" {needle} " in f" {haystack} "
+
+    alias_list = list(aliases)
+    # Strip basic trailing punctuation while keeping Devanagari characters intact.
+    cleaned_text = normalise("".join(ch if ch not in "?,.:;!()[]\"'" else " " for ch in norm_text))
+
+    for a in alias_list:
+        if lang and a.lang != lang:
+            continue
+        term = normalise(a.alias)
+        if _contains_term(cleaned_text, term) and a.ingredient.lower() not in found:
+            found[a.ingredient.lower()] = MatchCandidate(
+                ingredient=a.ingredient,
+                formulation=a.formulation,
+                score=1.0,
+                source="exact_alias",
+            )
+
+    for a in alias_list:
+        term = normalise(a.alias)
+        if _contains_term(cleaned_text, term) and a.ingredient.lower() not in found:
+            found[a.ingredient.lower()] = MatchCandidate(
+                ingredient=a.ingredient,
+                formulation=a.formulation,
+                score=0.99,
+                source="exact_alias",
+            )
+
+    for ing in known_ingredients:
+        term = normalise(ing)
+        if _contains_term(cleaned_text, term) and ing.lower() not in found:
+            found[ing.lower()] = MatchCandidate(
+                ingredient=ing,
+                formulation=None,
+                score=1.0,
+                source="exact_ingredient",
+            )
+
+    return list(found.values())
