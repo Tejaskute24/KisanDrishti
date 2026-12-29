@@ -41,8 +41,10 @@ Voice-first pesticide label check, spray logging, harvest readiness, and officia
 
 ## Test & Security Status
 
-- `engine/`: `python -m pytest -v` — **39 / 39 passed**
+- `engine/`: `python -m pytest -v` — **41 / 41 passed**
 - `platform/`: `npm test` — **12 / 12 passed** (`vitest v4.1.12`), `npm run build` (`tsc`) clean, `npm audit` — **0 vulnerabilities**
+- CI (`.github/workflows/ci.yml`): Postgres 17 service, double `apply_migrations` idempotency check, ban/contact/alias loaders, `ruff check app tests`, `pytest -v`, `npm run build`, and `npm test`.
+- Data review pending: `data/registry/brand_aliases_proposed.csv` (186 unverified `mr`/`hi` alias rows with `checked_by` empty, not loaded).
 
 ## Quick Start (Fresh Database, No Manual SQL)
 
