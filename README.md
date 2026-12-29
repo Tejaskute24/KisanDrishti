@@ -83,3 +83,5 @@ Voice-first pesticide label check, spray logging, harvest readiness, and officia
 - Harvest date logic lives only in `platform/src/services/harvest.ts`.
 - All dates use `Asia/Kolkata`. `DEMO_TODAY` is honoured only when `DEMO_MODE=true`.
 - Default `SPEECH_MODE=off` so the full typed flow works without speech models.
+ 
+<!-- testing CI/CD pipeline -->
