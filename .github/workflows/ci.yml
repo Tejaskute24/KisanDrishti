@@ -10,6 +10,24 @@ permissions:
 jobs:
   engine:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_password
+          POSTGRES_DB: kisandrishti_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://postgres:ci_password@localhost:5432/kisandrishti_test
+      SPEECH_MODE: "off"
+      DEMO_MODE: "false"
     defaults:
       run:
         working-directory: engine
@@ -18,8 +36,23 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - run: pip install -r requirements.txt
-      - run: python -m pytest -v
+      - name: Install engine dependencies
+        run: pip install -r requirements.txt
+      - name: Apply migrations (first run)
+        run: python -m app.scripts.apply_migrations
+      - name: Apply migrations (second run)
+        run: python -m app.scripts.apply_migrations
+      - name: Load bans, contacts and approved aliases
+        run: |
+          python -m app.scripts.load_bans_and_contacts
+          python -m app.scripts.load_aliases
+      - name: Run ruff lint
+        run: ruff check app tests
+      - name: Run pytest
+        run: python -m pytest -v
+      - name: Evaluate 50 questions (non-blocking)
+        run: python -m app.scripts.eval_50
+        continue-on-error: true
 
   platform:
     runs-on: ubuntu-latest
@@ -31,12 +64,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Install dependencies
-        run: |
-          if [ -f package-lock.json ]; then
-            npm ci
-          else
-            npx -y npm@11 install
-          fi
-      - run: npm test
-      - run: npm run build
+      - name: Install platform dependencies
+        run: npm ci
+      - name: Run vitest
+        run: npm test
+      - name: TypeScript build
+        run: npm run build
