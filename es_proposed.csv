@@ -1,0 +1,11 @@
+ .github/workflows/ci.yml                     |   4 [32m+[m[31m-[m
+ README.md                                    |   4 [32m+[m[31m-[m
+ data/registry/brand_aliases_proposed.csv     | 187 [32m+++++++++++++++++++++++++++[m
+ engine/app/main.py                           |  71 [32m+++++++++[m[31m-[m
+ engine/app/matching/matcher.py               |  11 [32m++[m
+ engine/app/scripts/eval_50.py                |  77 [32m++++++++[m[31m---[m
+ engine/app/scripts/load_aliases.py           |  17 [32m++[m[31m-[m
+ engine/app/scripts/load_bans_and_contacts.py |  12 [32m+[m[31m-[m
+ engine/tests/test_safety_plan.py             |  43 [32m++++++[m
+ platform/src/routes/farmer.ts                |  16 [32m++[m[31m-[m
+ 10 files changed, 403 insertions(+), 39 deletions(-)
