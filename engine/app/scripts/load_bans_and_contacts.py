@@ -12,23 +12,13 @@ from pathlib import Path
 
 import psycopg
 
-from app.matching.matcher import canonical_ingredient
+from app.matching.matcher import canonical_ingredient, normalize_crop
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-
-CROP_SYNONYMS: dict[str, str] = {
-    "jowar": "sorghum",
-    "bhindi": "okra",
-}
 
 NOTIFICATION_REF_RE = re.compile(
     r"\b(?:S\.O\.|G\.S\.R\.|SO|GSR)\s*\d+(?:\s*\([A-Z]\))?", re.IGNORECASE
 )
-
-
-def normalize_crop(name: str) -> str:
-    cleaned = (name or "").strip().lower()
-    return CROP_SYNONYMS.get(cleaned, cleaned)
 
 
 def combined_sha256(bans_path: Path, restricted_crops_path: Path | None) -> str:
