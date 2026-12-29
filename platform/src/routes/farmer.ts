@@ -222,14 +222,26 @@ export function createFarmerRouter(config: PlatformConfig): Router {
       return;
     }
 
-    const { rows } = await pool.query(
+    const insertRes = await pool.query(
       `insert into spray_log (season_id, user_id, verdict_id, sprayed_on, client_key)
        values ($1, $2, $3, $4, $5)
+       on conflict (user_id, client_key) do nothing
        returning id, season_id, verdict_id, sprayed_on::text as sprayed_on, corrected_at`,
       [parsed.data.season_id, req.user!.id, parsed.data.verdict_id, parsed.data.sprayed_on, parsed.data.client_key]
     );
+    if (!insertRes.rows[0]) {
+      const winner = await pool.query(
+        `select id, season_id, verdict_id, sprayed_on::text as sprayed_on, corrected_at
+         from spray_log where user_id = $1 and client_key = $2`,
+        [req.user!.id, parsed.data.client_key]
+      );
+      const entry = winner.rows[0];
+      const harvest = await computeSeasonHarvest(pool, config, req.user!.id, entry.season_id);
+      res.json({ ok: true, data: { entry, harvest } });
+      return;
+    }
     const harvest = await computeSeasonHarvest(pool, config, req.user!.id, parsed.data.season_id);
-    res.status(201).json({ ok: true, data: { entry: rows[0], harvest } });
+    res.status(201).json({ ok: true, data: { entry: insertRes.rows[0], harvest } });
   }));
 
   router.get("/log", auth, requireRole("farmer"), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {

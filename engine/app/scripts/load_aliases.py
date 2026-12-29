@@ -54,15 +54,24 @@ def read_aliases_csv(csv_path: Path) -> list[tuple[str, str, str, str | None, st
 
 
 def load_aliases(conn: psycopg.Connection, csv_path: Path) -> tuple[int, int]:
-    """Upsert aliases from CSV and delete stale rows no longer in CSV. Returns (upserted, deleted)."""
+    """Upsert aliases from CSV and delete stale rows matching CSV checked_by values."""
     entries = read_aliases_csv(csv_path)
     keep_keys = {(alias, lang, ing) for alias, lang, ing, _, _ in entries}
+    managed_checked_by = {checked_by for _, _, _, _, checked_by in entries}
     upserted = 0
     deleted = 0
     with conn.cursor() as cur:
-        cur.execute("select alias, lang, ingredient from brand_map")
-        for existing_alias, existing_lang, existing_ing in cur.fetchall():
-            if (existing_alias, existing_lang, existing_ing) not in keep_keys:
+        cur.execute("select alias, lang, ingredient, checked_by from brand_map")
+        for (
+            existing_alias,
+            existing_lang,
+            existing_ing,
+            existing_checked_by,
+        ) in cur.fetchall():
+            if (
+                existing_checked_by in managed_checked_by
+                and (existing_alias, existing_lang, existing_ing) not in keep_keys
+            ):
                 cur.execute(
                     "delete from brand_map where alias = %s and lang = %s and ingredient = %s",
                     (existing_alias, existing_lang, existing_ing),
