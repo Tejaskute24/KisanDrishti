@@ -2,8 +2,10 @@ name: CI
 
 on:
   push:
-    branches: ["main", "fix/**"]
   pull_request:
+
+permissions:
+  contents: read
 
 jobs:
   engine:
@@ -22,28 +24,25 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
-
     env:
       DATABASE_URL: postgresql://postgres:ci_password@localhost:5432/kisandrishti_test
       SPEECH_MODE: "off"
       DEMO_MODE: "false"
-
     defaults:
       run:
         working-directory: engine
-
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.13"
       - name: Install engine dependencies
         run: pip install -r requirements.txt
       - name: Apply migrations (first run)
         run: python -m app.scripts.apply_migrations
-      - name: Apply migrations (second run - idempotency check)
+      - name: Apply migrations (second run)
         run: python -m app.scripts.apply_migrations
-      - name: Load bans, contacts, and approved aliases
+      - name: Load bans, contacts and approved aliases
         run: |
           python -m app.scripts.load_bans_and_contacts
           python -m app.scripts.load_aliases
@@ -51,6 +50,9 @@ jobs:
         run: ruff check app tests --select E4,E7,E9,F
       - name: Run pytest
         run: python -m pytest -v
+      - name: Evaluate 50 questions (non-blocking)
+        run: python -m app.scripts.eval_50
+        continue-on-error: true
 
   platform:
     runs-on: ubuntu-latest
@@ -61,7 +63,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
       - name: Install platform dependencies
         run: npm ci
       - name: TypeScript build
