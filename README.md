@@ -2,6 +2,28 @@
 
 Voice-first pesticide label check, spray logging, harvest readiness, and official bulletin relay platform for farmers, FPOs, and buyers.
 
+## Workflow Diagram
+
+```mermaid
+flowchart LR
+    F["Farmer (Voice / Text / Photo)"] --> UI["Mobile App (Expo) / Web App (Next.js)"]
+    ORG["FPO / Buyer"] --> WEB["Web Dashboard (Next.js)"]
+
+    UI -->|"POST /ask, /ask/audio, /registry/check"| ENG["Engine API (FastAPI)"]
+    UI -->|"Auth, /fields, /log, /lots, /alerts"| PLAT["Platform API (Express + TS)"]
+    WEB -->|"Auth, /org/lots, /org/summary"| PLAT
+
+    PLAT -->|"POST /internal/revalidate"| ENG
+    ENG --> MATCH["Matcher & Aliases (brand_map, synonyms)"]
+    MATCH --> RULES["Pure Verdict Engine (verdict.py)"]
+    RULES --> TPL["Templates + number_check (mr/hi/en)"]
+
+    ENG --> DB[("PostgreSQL (Supabase, RLS Locked)")]
+    PLAT --> DB
+    PLAT --> HARV["Harvest Readiness (harvest.ts)"]
+    ENG -.->|"Optional (SPEECH_MODE=remote)"| STT["Local / Remote STT Service"]
+```
+
 ## Architecture
 
 - **`db/migrations/`** — Plain SQL PostgreSQL migrations (`001_registry.sql` – `009_schema_migrations.sql`) with Row Level Security enabled on all public tables (22 tables incl. `schema_migrations`).
