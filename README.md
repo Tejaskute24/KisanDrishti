@@ -2,6 +2,29 @@
 
 Voice-first pesticide label check, spray logging, harvest readiness, and official bulletin relay platform for farmers, FPOs, and buyers.
 
+## Problem Statement (PS)
+
+Smallholder farmers often choose pesticides based on unverified advice without checking the official **CIB&RC** label record for their specific crop, pest, dose, or waiting period — and keep no structured record of what was sprayed. This leads to wasted money on unverified products, accidental use of banned or restricted chemicals, missed pre-harvest waiting periods, and no trustworthy spray history to share with FPOs or buyers.
+
+## Solution & Target Users
+
+KisanDrishti lets a farmer speak or type a product name in **Marathi, Hindi, or English**, checks it strictly against **verified official CIB&RC registry rows**, warns immediately about banned or restricted products (with no dose shown), quotes the label dose and waiting period with source/page/date, logs the spray, calculates the **harvest-ready date**, and relays official alerts.
+
+| User | Needs | Surface |
+|---|---|---|
+| **Farmer** | Simple voice/tap flow, short spoken answers in `mr`/`hi`/`en`, no typing needed | Mobile app (Expo) & Web app (Next.js) |
+| **FPO Staff** | Member lots, live spray compliance, harvest-ready dates | Web dashboard (Next.js) |
+| **Buyer** | Consented spray declaration shared lot-by-lot by the farmer | Web dashboard (Next.js) |
+
+## Key Features
+
+- **Voice & Text Label Check (`mr`, `hi`, `en`):** Canonical ingredient matching, approved brand aliases, longest-first mixture matching, crop synonyms (`jowar` → `sorghum`, `bhindi` → `okra`), and `number_check` so no unverified number is ever spoken.
+- **Safety-First Verdicts:** Fixed rule order (`banned` → `restricted` → `not_approved` → `registered` → `unknown`). Banned and restricted products trigger immediate refusal **before** asking for pest or formulation.
+- **Spray Log & Harvest Readiness:** Records confirmed sprays with idempotent `client_key`, supports undo without deleting history, and computes `ready_after = max(sprayed_on + wait_days)`. Any `null` wait period stays `unknown`, never `0`.
+- **Official Alerts (Season Watch):** Relays IMD/CWC/CROPSAP/MPKV bulletins with source and date (within 7 days; expired rain alerts hidden).
+- **Lots & Consent-Based Sharing:** Generates immutable spray declarations per lot; FPOs and buyers only see lots explicitly shared by the farmer, with live revalidation against the active registry.
+- **Offline & Low-Speech Resilience:** Works fully in `SPEECH_MODE=off` with typed input and on-device speech (`expo-speech` / Web Speech API).
+
 ## Workflow Diagram
 
 ```mermaid
