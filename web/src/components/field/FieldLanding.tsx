@@ -16,6 +16,7 @@ interface FieldLandingProps {
   onOrganisation?: () => void;
   onLanguage?: (lang: Lang) => void;
   onHelp?: () => void;
+  onReady?: () => void;
   lang?: Lang;
   assetBase?: string;
 }
@@ -26,17 +27,18 @@ export default function FieldLanding({
   onOrganisation,
   onLanguage,
   onHelp,
+  onReady,
   lang = "en",
   assetBase = "/kd-field",
 }: FieldLandingProps) {
   const [desktop, setDesktop] = useState<boolean | null>(null);
   const host = useRef<HTMLDivElement | null>(null);
-  const actions = useRef({ onFarmer, onOrganisation, onLanguage, onHelp });
+  const actions = useRef({ onFarmer, onOrganisation, onLanguage, onHelp, onReady });
   const live = Boolean(onFarmer && onOrganisation);
 
   useEffect(() => {
-    actions.current = { onFarmer, onOrganisation, onLanguage, onHelp };
-  }, [onFarmer, onOrganisation, onLanguage, onHelp]);
+    actions.current = { onFarmer, onOrganisation, onLanguage, onHelp, onReady };
+  }, [onFarmer, onOrganisation, onLanguage, onHelp, onReady]);
 
   useEffect(() => {
     const media = window.matchMedia("(min-width: 960px)");
@@ -71,6 +73,9 @@ export default function FieldLanding({
         onLanguage: (code: Lang) => actions.current.onLanguage?.(code),
         onHelp: () => actions.current.onHelp?.(),
       }) as StoryHandle;
+      story.ready?.then(() => {
+        if (!cancelled) actions.current.onReady?.();
+      });
     }
 
     load().catch((e) => {
