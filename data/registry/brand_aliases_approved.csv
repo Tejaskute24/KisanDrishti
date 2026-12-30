@@ -1,6 +1,21 @@
-alias,lang,ingredient,formulation,checked_by
+﻿alias,lang,ingredient,formulation,checked_by
 coragen,en,chlorantraniliprole,,user-approved
 chlorpyriphos,en,chlorpyrifos,,user-approved
 paraquat,en,paraquat dichloride,,user-approved
 पॅराक्वाट,mr,paraquat dichloride,,user-approved
 dichlorvos,en,dichlorovos,,user-approved
+एंडोसल्फान,mr,endosulfan,,Tejas
+फोरेट,mr,phorate,,Tejas
+ट्रायझोफॉस,mr,triazophos,,Tejas
+मेथोमिल,mr,methomyl,,Tejas
+डायक्लोरव्हॉस,mr,dichlorovos,,Tejas
+मिथाइल पॅराथिऑन,mr,methyl parathion,,Tejas
+डायकोफॉल,mr,dicofol,,Tejas
+कार्बारिल,mr,carbaryl,,Tejas
+डायझिनॉन,mr,diazinon,,Tejas
+क्लोरपायरीफॉस,mr,chlorpyrifos,,Tejas
+मॅलेथिऑन,mr,malathion,,Tejas
+मॅन्कोझेब,mr,mancozeb,,Tejas
+मोनोक्रोटोफॉस,mr,monocrotophos,,Tejas
+ऑक्सिफ्लोरफेन,mr,oxyfluorfen,,Tejas
+क्विनॉलफॉस,mr,quinalphos,,Tejas

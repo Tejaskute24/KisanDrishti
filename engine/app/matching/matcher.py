@@ -31,6 +31,17 @@ _CANONICAL_SPELLINGS: dict[str, str] = {
     "chlorpyriphos": "chlorpyrifos",
 }
 
+CROP_SYNONYMS: dict[str, str] = {
+    "jowar": "sorghum",
+    "bhindi": "okra",
+}
+
+
+def normalize_crop(name: str) -> str:
+    """Return canonical lowercase crop name using approved crop synonyms."""
+    cleaned = " ".join((name or "").strip().lower().split())
+    return CROP_SYNONYMS.get(cleaned, cleaned)
+
 
 def canonical_ingredient(name: str) -> str:
     """Return canonical lowercase ingredient name with normalized '+' spacing."""

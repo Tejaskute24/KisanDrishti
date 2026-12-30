@@ -26,7 +26,12 @@ from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.config import Settings, get_today, load_settings
-from app.matching.matcher import BrandAlias, extract_products_from_text, match_product
+from app.matching.matcher import (
+    BrandAlias,
+    extract_products_from_text,
+    match_product,
+    normalize_crop,
+)
 from app.rules.verdict import (
     BanRuleRecord,
     CoverageInfo,
@@ -391,6 +396,7 @@ def registry_check(
     lang: str = Query(default="en", pattern="^(mr|hi|en)$"),
     _user: dict[str, Any] = Depends(require_user),
 ) -> dict[str, Any]:
+    crop = normalize_crop(crop)
     with get_conn() as conn:
         aliases, known_ingredients = _load_aliases_and_ingredients(conn)
         in_text = extract_products_from_text(
@@ -438,7 +444,7 @@ def ask_typed(
     if not user_id:
         raise HTTPException(status_code=401, detail="Invalid token subject")
 
-    crop = (body.crop or "").strip().lower()
+    crop = normalize_crop(body.crop or "")
     product = (body.text or "").strip().lower()
     pest = body.pest
     formulation = body.formulation
@@ -599,6 +605,66 @@ def ask_typed(
                     )
 
         if not pest:
+            # Part 1.1: Warn about banned or restricted products immediately
+            # before asking for pest or formulation.
+            if canonical_product:
+                pre_rows, pre_bans, pre_cov = _load_active_registry_data(
+                    conn, crop, canonical_product
+                )
+                pre_result = evaluate_verdict(
+                    VerdictQuery(
+                        crop=crop,
+                        pest=None,
+                        ingredient=canonical_product,
+                        formulation=formulation,
+                    ),
+                    pre_rows,
+                    pre_bans,
+                    pre_cov,
+                )
+                if pre_result.status in ("banned", "restricted"):
+                    with conn.cursor() as cur:
+                        source_as_on = (
+                            pre_result.source.get("as_on") if pre_result.source else None
+                        )
+                        cur.execute(
+                            """
+                            insert into verdict (user_id, status, reason, crop, pest, ingredient, formulation,
+                                                 registry_row_id, ban_rule_id, wait_days, source_as_on)
+                            values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                            returning id
+                            """,
+                            (
+                                str(user_id),
+                                pre_result.status,
+                                pre_result.reason,
+                                pre_result.crop,
+                                pre_result.pest,
+                                pre_result.ingredient,
+                                pre_result.formulation,
+                                pre_result.registry_row_id,
+                                pre_result.ban_rule_id,
+                                pre_result.wait_days,
+                                source_as_on,
+                            ),
+                        )
+                        vid = str(cur.fetchone()[0])
+                        conn.commit()
+                    district = _load_user_district(conn, str(user_id))
+                    today_iso = get_today(settings).isoformat()
+                    payload = pre_result.to_dict()
+                    payload["id"] = vid
+                    payload["alerts"] = _load_alerts(conn, district, crop, today_iso)
+                    spoken_text = render_verdict_speech(body.lang, payload)
+                    return _ok(
+                        {
+                            "type": "verdict",
+                            "verdict": payload,
+                            "spoken_text": spoken_text,
+                            "speech": {"audio_key": None},
+                        }
+                    )
+
             tpl = load_templates(body.lang)
             crop_pests = _load_crop_pests(conn, crop)
             choices = [{"id": p, "label": p} for p in crop_pests]
@@ -758,6 +824,7 @@ def revalidate(
             if not row:
                 continue
             _, old_status, crop, pest, ingredient, formulation, old_wait = row
+            crop = normalize_crop(crop)
             rows, bans, cov = _load_active_registry_data(conn, crop, ingredient)
             current = evaluate_verdict(
                 VerdictQuery(

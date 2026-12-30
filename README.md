@@ -13,7 +13,7 @@ Voice-first pesticide label check, spray logging, harvest readiness, and officia
   - `speech/`: `transcribe()` / `synthesise()` interface (`off` and `remote` modes).
   - `templates/`: Spoken sentence templates (`mr`, `hi`, `en`) + `number_check`.
   - `vision/`: Image validation (size, magic bytes, blur) and packet OCR stub/hook.
-  - `scripts/`: CLI loaders (`apply_migrations.py`, `load_registry.py`, `load_bans_and_contacts.py`, `load_aliases.py`, `load_bulletins.py`).
+  - `scripts/`: CLI loaders & eval (`apply_migrations.py`, `load_registry.py`, `load_bans_and_contacts.py`, `load_aliases.py`, `load_bulletins.py`, `eval_50.py`).
   - Routes: `/health`, `/registry/check`, `/ask`, `/ask/audio`, `/photo/packet`, `/photo/crop`, `/guidance`, `/audio/{key}`, `/internal/revalidate`.
 - `platform/` — Node.js + Express (TypeScript strict) service:
   - EdDSA JWT auth, device signup/login, refresh token rotation with reuse revocation.
@@ -41,8 +41,11 @@ Voice-first pesticide label check, spray logging, harvest readiness, and officia
 
 ## Test & Security Status
 
-- `engine/`: `python -m pytest -v` — **39 / 39 passed**
+- `engine/`: `python -m pytest -v` — **41 / 41 passed**
 - `platform/`: `npm test` — **12 / 12 passed** (`vitest v4.1.12`), `npm run build` (`tsc`) clean, `npm audit` — **0 vulnerabilities**
+- CI (`.github/workflows/ci.yml`): Postgres 17 service, double `apply_migrations` idempotency check, ban/contact/alias loaders, `ruff check app tests`, `pytest -v`, `npm run build`, and `npm test`.
+- Brand aliases: reviewed Marathi aliases added (`data/registry/brand_aliases_approved.csv`, duplicate rows removed); unverified `data/registry/brand_aliases_proposed.csv` remains pending review.
+- Evaluation: `engine/app/scripts/eval_50.py` evaluates `engine/tests/questions_50.csv` through `/ask`.
 
 ## Quick Start (Fresh Database, No Manual SQL)
 
