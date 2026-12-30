@@ -34,6 +34,7 @@ class Settings:
     llm_url: str
     demo_mode: bool
     demo_today: str | None
+    web_origin: str
 
 
 def load_settings() -> Settings:
@@ -51,6 +52,7 @@ def load_settings() -> Settings:
         llm_url=os.getenv("LLM_URL", ""),
         demo_mode=os.getenv("DEMO_MODE", "false").lower() == "true",
         demo_today=os.getenv("DEMO_TODAY") or None,
+        web_origin=os.getenv("WEB_ORIGIN", "http://localhost:3000").strip(),
     )
 
 

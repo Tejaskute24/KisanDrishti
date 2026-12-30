@@ -18,7 +18,16 @@ venv/
 # Node / TypeScript
 node_modules/
 dist/
+.next/
+out/
+*.tsbuildinfo
 *.log
+
+# Reference pack & visual QA artifacts
+.kd-reference/
+.landing-ref/
+Kisan-Drishti-Antigravity.zip
+artifacts/
 
 # OS / Editor
 .DS_Store
