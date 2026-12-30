@@ -1,51 +1,52 @@
-# KisanDrishti (Appsolutely) — Backend
+# KisanDrishti (Appsolutely)
 
-Voice-first pesticide label check, spray logging, harvest readiness, and official bulletin relay backend.
+Voice-first pesticide label check, spray logging, harvest readiness, and official bulletin relay platform for farmers, FPOs, and buyers.
 
 ## Architecture
 
-- `db/migrations/` — Plain SQL PostgreSQL migrations (`001_registry.sql` – `009_schema_migrations.sql`) with Row Level Security enabled on all public tables (22 tables incl. `schema_migrations`).
-- `contracts/` — Frozen JSON API response/request contract schemas.
-- `engine/` — FastAPI (Python) service:
-  - `rules/verdict.py`: Pure verdict engine (banned → restricted → not_approved → registered → unknown).
+- **`db/migrations/`** — Plain SQL PostgreSQL migrations (`001_registry.sql` – `009_schema_migrations.sql`) with Row Level Security enabled on all public tables (22 tables incl. `schema_migrations`).
+- **`contracts/`** — Frozen JSON API response/request contract schemas.
+- **`engine/`** — FastAPI (Python) service:
+  - `rules/verdict.py`: Pure verdict engine (`banned` → `restricted` → `not_approved` → `registered` → `unknown`), mixture-component ban checks, clean pest-list splitting.
   - `rules/dose.py`: Dose conversion formula (`ai_g_per_ha / (percent / 100) / 2.47105`).
-  - `matching/`: Alias / edit-distance product matching.
+  - `matching/matcher.py`: Canonical ingredient spelling (`chlorpyriphos` → `chlorpyrifos`), crop synonyms (`jowar` → `sorghum`, `bhindi` → `okra`), longest-first mixture matching, and `brand_map` alias / fuzzy lookup.
   - `speech/`: `transcribe()` / `synthesise()` interface (`off` and `remote` modes).
-  - `templates/`: Spoken sentence templates (`mr`, `hi`, `en`) + `number_check`.
+  - `templates/`: Spoken sentence templates (`mr`, `hi`, `en`) + `number_check` + clean numeric dose speech.
   - `vision/`: Image validation (size, magic bytes, blur) and packet OCR stub/hook.
-  - `scripts/`: CLI loaders & eval (`apply_migrations.py`, `load_registry.py`, `load_bans_and_contacts.py`, `load_aliases.py`, `load_bulletins.py`, `eval_50.py`).
+  - `scripts/`: Idempotent CLI tools (`apply_migrations.py`, `load_registry.py`, `load_bans_and_contacts.py`, `load_aliases.py`, `load_bulletins.py`, `eval_50.py`).
   - Routes: `/health`, `/registry/check`, `/ask`, `/ask/audio`, `/photo/packet`, `/photo/crop`, `/guidance`, `/audio/{key}`, `/internal/revalidate`.
-- `platform/` — Node.js + Express (TypeScript strict) service:
-  - EdDSA JWT auth, device signup/login, refresh token rotation with reuse revocation.
-  - Fields, crop seasons, spray logs with server-side harvest date calculation & engine revalidation.
+- **`platform/`** — Node.js + Express (TypeScript strict) service:
+  - EdDSA JWT auth, device signup/login, refresh token rotation with reuse revocation, `express-rate-limit` on `/auth/*`, configurable `TRUST_PROXY_HOPS`.
+  - Fields, crop seasons, spray logs (concurrent-safe `client_key` idempotency), server-side harvest date calculation, batched engine revalidation.
+  - `asyncHandler` error handling, UUID & real-date validation (`YYYY-MM-DD` with `::text` queries to avoid timezone shift).
   - Alerts, notices, help contacts, lots, lot sharing/consent, organisation views, `DELETE /me`.
-- `mobile/` — Expo (React Native) farmer app foundation (theme tokens, i18n `mr`/`hi`/`en`, session state machine, `expo-speech`).
-- `web/` — Next.js dashboard foundation (Web Speech API helper).
-- `speech_local/` — Optional local `faster-whisper` STT server scaffold (`127.0.0.1` only).
+- **`web/`** — Next.js App Router web app & dashboard (farmer pages: Home, Ask, Quick Check, Fields, Spray Log, Harvest, Alerts, Lots, Help, Settings; FPO/buyer org pages: Overview, Lots, Lot Detail, Members; offline service worker, Web Speech API helper, 3D/lite landing experiences).
+- **`mobile/`** — Expo (React Native) farmer app foundation (theme tokens, i18n `mr`/`hi`/`en`, session state machine, `expo-speech`).
+- **`speech_local/`** — Optional local `faster-whisper` STT server scaffold (`127.0.0.1` only).
 
-## Database & Verified Data Status (Supabase)
+## Database & Data Status (Supabase)
 
-- Migrations `001`–`008` applied; RLS enabled on all 21 public tables.
+- Migrations `001`–`008` applied on Supabase (`009_schema_migrations.sql` added in repo); RLS enabled on all public tables.
 - `registry_source`:
   - `banned` (`as_on=2026-10-31`, `active=true`, `ban_list_complete=true`) — **93** verified `ban_rule` rows.
   - `use` (`as_on=2026-09-30`, `active=true`) — **163** verified `registry_row` rows (`soybean` & `onion`, verified against the 3 CIB&RC MUP PDFs).
 - `crop_coverage`: `soybean` and `onion` marked `complete=true`.
+- `data/registry/restricted_crops.csv`: crop-specific restriction mappings for `chlorpyrifos`, `dazomet`, `malathion`, `mancozeb`, `oxyfluorfen`, and `quinalphos`.
+- `data/registry/brand_aliases_approved.csv`: approved aliases (incl. reviewed Marathi aliases); `data/registry/brand_aliases_proposed.csv` (186 rows, `checked_by` empty) remains pending review and is not loaded.
 - `help_contact`: **17** KVK contact rows.
 - `bulletin`: **3** rows loaded (expired; original dates preserved).
 - Seeded demo organisations: `Sample FPO Nashik`, `Sample Buyer Agri`.
 
 ## Deployment
 
-- Platform API (Render): `https://kisandrishti-1.onrender.com` (set `TRUST_PROXY_HOPS=1` on Render for per-IP rate limiting)
-- Engine API (Render): `uvicorn app.main:app --host 0.0.0.0 --port $PORT` (`SPEECH_MODE=off`, `DEMO_MODE=false`)
+- **Platform API (Render):** `https://kisandrishti-1.onrender.com` (set `TRUST_PROXY_HOPS=1` for per-IP rate limiting).
+- **Engine API (Render):** `uvicorn app.main:app --host 0.0.0.0 --port $PORT` (`SPEECH_MODE=off`, `DEMO_MODE=false`).
 
-## Test & Security Status
+## Test, CI & Security Status
 
-- `engine/`: `python -m pytest -v` — **41 / 41 passed**
-- `platform/`: `npm test` — **12 / 12 passed** (`vitest v4.1.12`), `npm run build` (`tsc`) clean, `npm audit` — **0 vulnerabilities**
-- CI (`.github/workflows/ci.yml`): Postgres 17 service, double `apply_migrations` idempotency check, ban/contact/alias loaders, `ruff check app tests`, `pytest -v`, `npm run build`, and `npm test`.
-- Brand aliases: reviewed Marathi aliases added (`data/registry/brand_aliases_approved.csv`, duplicate rows removed); unverified `data/registry/brand_aliases_proposed.csv` remains pending review.
-- Evaluation: `engine/app/scripts/eval_50.py` evaluates `engine/tests/questions_50.csv` through `/ask`.
+- **`engine/`:** `python -m pytest -v` — **41 / 41 passed**.
+- **`platform/`:** `npm test` — **12 / 12 passed** (`vitest v4.1.12`), `npm run build` (`tsc`) clean, `npm audit` — **0 vulnerabilities**.
+- **CI (`.github/workflows/ci.yml`):** Postgres 17 service, double `apply_migrations` idempotency check, ban/contact/alias loaders, `ruff check`, `pytest -v`, non-blocking `eval_50.py` evaluation, `npm test`, and `npm run build`.
 
 ## Quick Start (Fresh Database, No Manual SQL)
 
@@ -61,20 +62,25 @@ Voice-first pesticide label check, spray logging, harvest readiness, and officia
    python -m app.scripts.load_aliases
    python -m app.scripts.load_registry ../data/registry/use_soybean_onion_fixed.csv --as-on 2026-09-30 --url https://ppqs.gov.in/divisions/cib-rc/major-uses-of-pesticides --sha256 <SHA256> --activate --complete-crops soybean,onion
    ```
-4. Engine:
+4. Start the services:
    ```bash
+   # Engine
    cd engine
    pip install -r requirements.txt
    python -m pytest -v
    uvicorn app.main:app --reload --port 8000
-   ```
-5. Platform:
-   ```bash
+
+   # Platform
    cd platform
    npm install
    npm test
    npm run build
    npm start
+
+   # Web
+   cd web
+   npm install
+   npm run dev
    ```
 
 ## Safety Rules
@@ -86,5 +92,3 @@ Voice-first pesticide label check, spray logging, harvest readiness, and officia
 - Harvest date logic lives only in `platform/src/services/harvest.ts`.
 - All dates use `Asia/Kolkata`. `DEMO_TODAY` is honoured only when `DEMO_MODE=true`.
 - Default `SPEECH_MODE=off` so the full typed flow works without speech models.
- 
-<!-- testing CI/CD pipeline -->
