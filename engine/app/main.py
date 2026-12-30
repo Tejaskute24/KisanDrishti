@@ -21,6 +21,7 @@ from fastapi import (
     UploadFile,
 )
 from fastapi.concurrency import run_in_threadpool
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -41,6 +42,16 @@ from app.vision.checks import MAX_IMAGE_BYTES, is_valid_image_magic
 
 app = FastAPI(title="Appsolutely Engine", version="0.1.0")
 settings: Settings = load_settings()
+
+_allowed_origins = [o.strip() for o in settings.web_origin.split(",") if o.strip()]
+if _allowed_origins:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=_allowed_origins,
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
 
 
 _YES_WORDS = {"yes", "हो", "होय", "हां", "हाँ"}
