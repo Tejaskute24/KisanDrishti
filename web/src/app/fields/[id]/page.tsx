@@ -5,6 +5,7 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import React, { Suspense, useEffect, useState } from "react";
 import { FarmerShell } from "@/components/FarmerShell";
 import { FertiliserGuide } from "@/components/FertiliserGuide";
+import { LeafPhoto } from "@/components/LeafPhoto";
 import { ChevronDownIcon, ClockIcon, PlusIcon } from "@/components/Icons";
 import { TimelineBar } from "@/components/TimelineBar";
 import { api } from "@/lib/api";
@@ -244,6 +245,10 @@ function FieldDetailInner() {
 
           {field.season && !previewMode && (
             <FertiliserGuide crop={field.season.crop} acres={field.area_acres} lang={lang} />
+          )}
+
+          {field.season && !previewMode && (
+            <LeafPhoto crop={field.season.crop} lang={lang} />
           )}
 
           <button

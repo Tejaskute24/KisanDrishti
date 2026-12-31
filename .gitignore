@@ -36,6 +36,8 @@ Thumbs.db
 .idea/
 
 # Model weights / large media
+data/models/
+names_cache.pt
 *.pt
 *.bin
 *.onnx
