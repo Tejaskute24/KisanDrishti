@@ -146,14 +146,16 @@ def get_speech() -> SpeechProvider:
     return OffSpeechProvider()
 
 
-def _speech_ref(lang: str, text: str) -> dict[str, str | None]:
+def _speech_ref(
+    conn: psycopg.Connection, lang: str, text: str
+) -> dict[str, str | None]:
     """Key of pre generated audio for this exact sentence, when there is one."""
     key = tts_cache_key(lang, text)
     try:
-        with get_conn() as conn, conn.cursor() as cur:
+        with conn.cursor() as cur:
             cur.execute("select 1 from tts_cache where key = %s", (key,))
             found = cur.fetchone() is not None
-    except (psycopg.Error, HTTPException):
+    except psycopg.Error:
         found = False
     return {"audio_key": key if found else None}
 
@@ -715,7 +717,7 @@ def ask_typed(
                             "type": "verdict",
                             "verdict": payload,
                             "spoken_text": spoken_text,
-                            "speech": _speech_ref(body.lang, spoken_text),
+                            "speech": _speech_ref(conn, body.lang, spoken_text),
                         }
                     )
 
@@ -840,7 +842,7 @@ def ask_typed(
                     "verdict_id": vid,
                     "contacts": _load_contacts(conn, district),
                     "spoken_text": spoken_text,
-                    "speech": _speech_ref(body.lang, spoken_text),
+                    "speech": _speech_ref(conn, body.lang, spoken_text),
                 }
             )
 
@@ -849,7 +851,7 @@ def ask_typed(
                 "type": "verdict",
                 "verdict": payload,
                 "spoken_text": spoken_text,
-                "speech": _speech_ref(body.lang, spoken_text),
+                "speech": _speech_ref(conn, body.lang, spoken_text),
             }
         )
 
