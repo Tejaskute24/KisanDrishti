@@ -129,6 +129,12 @@ export interface VerdictBan {
   page?: number;
 }
 
+export interface RegistryOptions {
+  ingredient: string | null;
+  pests: string[];
+  formulations: string[];
+}
+
 export interface VerdictSource {
   list: string;
   as_on: string;

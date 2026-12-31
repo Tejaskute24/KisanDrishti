@@ -21,6 +21,7 @@ import type {
   Membership,
   LeafResult,
   NoticeItem,
+  RegistryOptions,
   OrgLotDetail,
   OrgLotItem,
   OrgMe,
@@ -389,6 +390,22 @@ export const api = {
       body: JSON.stringify(payload),
       signal,
     }),
+
+  registryOptions: (
+    params: { crop: string; product: string; lang: Lang },
+    signal?: AbortSignal
+  ) => {
+    const qs = new URLSearchParams({
+      crop: params.crop,
+      product: params.product,
+      lang: params.lang,
+    });
+    return request<RegistryOptions>(
+      ENGINE_URL,
+      `/registry/options?${qs.toString()}`,
+      { signal }
+    );
+  },
 
   quickCheck: (
     params: {
