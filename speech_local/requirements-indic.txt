@@ -1,0 +1,10 @@
+faster-whisper>=1.0
+fastapi
+uvicorn[standard]
+python-multipart
+# Only for STT_BACKEND=indic (install torch from the CPU index)
+torch>=2.8,<2.10
+onnxruntime
+huggingface_hub
+
+av<17
