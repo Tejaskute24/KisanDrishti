@@ -647,11 +647,83 @@ def ask_typed(
                     raise HTTPException(status_code=404, detail="Season not found")
                 crop = row[0]
 
-        if not crop:
-            raise HTTPException(status_code=400, detail="crop or season_id is required")
-
         # Resolve raw user text against brand_map & active known ingredients.
         canonical_product: str | None = None
+        if not crop:
+            if product:
+                aliases, known_ingredients = _load_aliases_and_ingredients(conn)
+                in_text = extract_products_from_text(
+                    product, aliases, known_ingredients, lang=body.lang
+                )
+                if len(in_text) == 1:
+                    canonical_product = in_text[0].ingredient
+                elif len(in_text) == 0:
+                    matches = match_product(
+                        product, aliases, known_ingredients, lang=body.lang
+                    )
+                    if matches and matches[0].source in (
+                        "exact_alias",
+                        "exact_ingredient",
+                    ):
+                        canonical_product = matches[0].ingredient
+                if canonical_product:
+                    _, pre_bans, pre_cov = _load_active_registry_data(
+                        conn, "", canonical_product
+                    )
+                    pre_result = evaluate_verdict(
+                        VerdictQuery(
+                            crop="",
+                            pest=None,
+                            ingredient=canonical_product,
+                            formulation=formulation,
+                        ),
+                        [],
+                        pre_bans,
+                        pre_cov,
+                    )
+                    if pre_result.status == "banned":
+                        with conn.cursor() as cur:
+                            source_as_on = (
+                                pre_result.source.get("as_on")
+                                if pre_result.source
+                                else None
+                            )
+                            cur.execute(
+                                """
+                                insert into verdict (user_id, status, reason, crop, pest, ingredient, formulation,
+                                                     registry_row_id, ban_rule_id, wait_days, source_as_on)
+                                values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                                returning id
+                                """,
+                                (
+                                    str(user_id),
+                                    pre_result.status,
+                                    pre_result.reason,
+                                    pre_result.crop,
+                                    pre_result.pest,
+                                    pre_result.ingredient,
+                                    pre_result.formulation,
+                                    pre_result.registry_row_id,
+                                    pre_result.ban_rule_id,
+                                    pre_result.wait_days,
+                                    source_as_on,
+                                ),
+                            )
+                            vid = str(cur.fetchone()[0])
+                            conn.commit()
+                        payload = pre_result.to_dict()
+                        payload["id"] = vid
+                        payload["alerts"] = []
+                        spoken_text = render_verdict_speech(body.lang, payload)
+                        return _ok(
+                            {
+                                "type": "verdict",
+                                "verdict": payload,
+                                "spoken_text": spoken_text,
+                                "speech": {"audio_key": None},
+                            }
+                        )
+            raise HTTPException(status_code=400, detail="crop or season_id is required")
         if product:
             aliases, known_ingredients = _load_aliases_and_ingredients(conn)
             in_text = extract_products_from_text(
