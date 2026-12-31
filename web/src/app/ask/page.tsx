@@ -15,7 +15,7 @@ import {
 } from "@/components/Icons";
 import { ComingSoonBadge } from "@/components/StatusBadge";
 import { VerdictCard } from "@/components/VerdictCard";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { SAMPLE_FIELDS, SAMPLE_KVK_CONTACTS, SAMPLE_VERDICTS } from "@/lib/demo-fixtures";
 import { cropLabel, districtLabel, langDisplayName, pestLabel } from "@/lib/districts";
@@ -295,7 +295,9 @@ function AskInner() {
           setStep("type");
           return;
         }
-        setErrorMsg(d.errorGeneric);
+        setErrorMsg(
+          err instanceof ApiError && err.code === "VALIDATION" ? err.message : d.errorGeneric
+        );
         setStep("type");
       }
     },
@@ -356,6 +358,10 @@ function AskInner() {
     if (verdict.ingredient) qs.set("product", [verdict.ingredient, verdict.formulation].filter(Boolean).join(" · "));
     if (selectedSeasonId) qs.set("season_id", selectedSeasonId);
     if (verdict.crop) qs.set("crop", verdict.crop);
+    // The spray must go on a field growing the crop that was checked.
+    const match = fields.find((f) => f.season?.crop === verdict.crop);
+    if (match?.season) qs.set("season_id", match.season.id);
+    else qs.delete("season_id");
     router.push(`/log/new?${qs.toString()}`);
   };
 
@@ -371,6 +377,25 @@ function AskInner() {
             {d.askEyebrow}　 /　 {langDisplayName(lang)}
           </span>
           <h1 className="kd-h1">{d.askTitle}</h1>
+
+          <label className="kd-label" htmlFor="ask-crop">
+            {d.crop}
+          </label>
+          <select
+            id="ask-crop"
+            className="kd-input"
+            value={crop}
+            onChange={(e) => {
+              setCrop(e.target.value);
+              setSelectedSeasonId(fields.find((f) => f.season?.crop === e.target.value)?.season?.id);
+            }}
+          >
+            {["soybean", "onion"].map((c) => (
+              <option key={c} value={c}>
+                {cropLabel(c, lang)}
+              </option>
+            ))}
+          </select>
 
           <section className="kd-section kd-surface-box dark" style={{ textAlign: "center", padding: "26px 19px" }}>
             <button

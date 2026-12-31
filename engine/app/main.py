@@ -28,6 +28,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.config import Settings, get_today, load_settings
 from app.matching.matcher import (
     BrandAlias,
+    extract_crops,
     extract_products_from_text,
     match_product,
     normalize_crop,
@@ -91,6 +92,14 @@ def _confirm_prompt(lang: str, candidate: str) -> tuple[str, list[dict[str, str]
         {"id": "yes", "label": "Yes"},
         {"id": "no", "label": "No"},
     ]
+
+
+def _spoken_crop(text: str) -> str | None:
+    """The crop the farmer named, which wins over the field's crop."""
+    crops = extract_crops(text)
+    if len(crops) > 1:
+        raise HTTPException(status_code=400, detail="Please ask about one crop at a time")
+    return crops[0] if crops else None
 
 
 def _ok(data: Any) -> dict[str, Any]:
@@ -396,7 +405,7 @@ def registry_check(
     lang: str = Query(default="en", pattern="^(mr|hi|en)$"),
     _user: dict[str, Any] = Depends(require_user),
 ) -> dict[str, Any]:
-    crop = normalize_crop(crop)
+    crop = _spoken_crop(product) or normalize_crop(crop)
     with get_conn() as conn:
         aliases, known_ingredients = _load_aliases_and_ingredients(conn)
         in_text = extract_products_from_text(
@@ -444,8 +453,9 @@ def ask_typed(
     if not user_id:
         raise HTTPException(status_code=401, detail="Invalid token subject")
 
-    crop = normalize_crop(body.crop or "")
     product = (body.text or "").strip().lower()
+    spoken = None if body.session_id else _spoken_crop(product)
+    crop = spoken or normalize_crop(body.crop or "")
     pest = body.pest
     formulation = body.formulation
 
@@ -474,7 +484,8 @@ def ask_typed(
                             status_code=400,
                             detail="Session expired; please start a new question",
                         )
-                crop = crop or slots.get("crop", "")
+                # The session remembers the crop the question was about.
+                crop = slots.get("crop", "") or crop
                 product = slots.get("product", "") or product
                 pest = pest or slots.get("pest")
                 formulation = formulation or slots.get("formulation")
