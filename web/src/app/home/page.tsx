@@ -54,23 +54,32 @@ export default function FarmerHomePage() {
     let active = true;
     setLoading(true);
     Promise.all([api.getFields(), api.getAlerts()])
-      .then(async ([fieldList, alertResp]) => {
+      .then(([fieldList, alertResp]) => {
         if (!active) return;
-        const enriched = await Promise.all(
-          fieldList.map(async (f) => {
-            if (!f.season) return f;
-            try {
-              const log = await api.getSprayLog(f.season.id);
-              return { ...f, harvest: log.harvest, spray_count: log.entries.length };
-            } catch {
-              return f;
-            }
-          })
-        );
-        if (!active) return;
-        setFields(enriched);
+        setFields(fieldList);
         setAlertCount(alertResp.alerts.length + alertResp.notices.length);
         setError(null);
+        setLoading(false);
+
+        fieldList.forEach((f) => {
+          if (!f.season) return;
+          const seasonId = f.season.id;
+          api
+            .getSprayLog(seasonId)
+            .then((log) => {
+              if (!active) return;
+              setFields((prev) =>
+                prev.map((item) =>
+                  item.id === f.id
+                    ? { ...item, harvest: log.harvest, spray_count: log.entries.length }
+                    : item
+                )
+              );
+            })
+            .catch(() => {
+              // Keep field visible even if this log request fails
+            });
+        });
       })
       .catch(() => {
         if (!active) return;

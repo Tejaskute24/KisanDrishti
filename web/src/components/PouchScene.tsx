@@ -52,7 +52,6 @@ export function PouchScene({
       const gl = canvas.getContext("webgl2", {
         alpha: true,
         antialias: true,
-        preserveDrawingBuffer: true,
       });
       if (!gl) {
         setStill(true);
@@ -65,7 +64,6 @@ export function PouchScene({
           canvas,
           alpha: true,
           antialias: true,
-          preserveDrawingBuffer: true,
         });
       } catch {
         setStill(true);
@@ -176,7 +174,7 @@ export function PouchScene({
         tex.colorSpace = T.SRGBColorSpace;
         tex.anisotropy = 4;
 
-        const geo = new T.PlaneGeometry(2, 2, 100, 120);
+        const geo = new T.PlaneGeometry(2, 2, 48, 60);
         const pos = geo.attributes.position;
         for (let a = 0; a < pos.count; a++) {
           const u = pos.getX(a);
@@ -248,20 +246,34 @@ export function PouchScene({
         }
       };
 
-      const tick = (t: number) => {
-        if (disposed) return;
-        if (inView && !document.hidden && (!pausedRef.current || drag)) {
-          if (t - last > 32) draw(t);
-        } else {
-          last = t;
+      const shouldRun = () =>
+        !disposed && inView && !document.hidden && (!pausedRef.current || Boolean(drag));
+
+      const startLoop = () => {
+        if (!raf && shouldRun()) {
+          last = performance.now();
+          raf = requestAnimationFrame(tick);
         }
+      };
+
+      const stopLoop = () => {
+        if (raf) {
+          cancelAnimationFrame(raf);
+          raf = 0;
+        }
+      };
+
+      const tick = (t: number) => {
+        raf = 0;
+        if (!shouldRun()) return;
+        if (t - last > 32) draw(t);
         raf = requestAnimationFrame(tick);
       };
 
       const size = () => {
         const w = host.clientWidth || 320;
         const h = host.clientHeight || 320;
-        renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+        renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
         renderer.setSize(w, h, false);
         camera.aspect = w / h;
         camera.position.z = Math.max(8, 7.8 / camera.aspect);
@@ -275,15 +287,27 @@ export function PouchScene({
       const io = new IntersectionObserver(
         (entries) => {
           inView = Boolean(entries[0]?.isIntersecting);
-          if (inView) draw(performance.now(), true);
+          if (inView) {
+            draw(performance.now(), true);
+            startLoop();
+          } else {
+            stopLoop();
+          }
         },
         { threshold: 0.05 }
       );
       io.observe(host);
 
+      const onVisibility = () => {
+        if (document.hidden) stopLoop();
+        else startLoop();
+      };
+      document.addEventListener("visibilitychange", onVisibility);
+
       const onPointerDown = (e: PointerEvent) => {
         canvas.setPointerCapture(e.pointerId);
         drag = [e.clientX, angle, e.clientY, tilt];
+        startLoop();
       };
       const onPointerMove = (e: PointerEvent) => {
         if (!drag) return;
@@ -310,10 +334,11 @@ export function PouchScene({
       canvas.addEventListener("keydown", onKeyDown);
 
       size();
-      raf = requestAnimationFrame(tick);
+      startLoop();
 
       cleanupFn = () => {
-        cancelAnimationFrame(raf);
+        stopLoop();
+        document.removeEventListener("visibilitychange", onVisibility);
         obs.disconnect();
         io.disconnect();
         canvas.removeEventListener("pointerdown", onPointerDown);
