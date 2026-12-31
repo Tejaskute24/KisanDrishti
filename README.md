@@ -61,7 +61,7 @@ flowchart LR
   - `scripts/`: Idempotent CLI tools (`apply_migrations.py`, `load_registry.py`, `load_bans_and_contacts.py`, `load_aliases.py`, `load_bulletins.py`, `eval_50.py`).
   - Routes: `/health`, `/registry/check`, `/ask`, `/ask/audio`, `/photo/packet`, `/photo/crop`, `/guidance`, `/audio/{key}`, `/internal/revalidate`.
 - **`platform/`** — Node.js + Express (TypeScript strict) service:
-  - EdDSA JWT auth, device signup/login, refresh token rotation with reuse revocation, `express-rate-limit` on `/auth/*`, configurable `TRUST_PROXY_HOPS`.
+  - EdDSA JWT auth, device signup/login, invite-only `POST /auth/org/signup` (requires `join_code`), refresh token rotation with reuse revocation, `express-rate-limit` on `/auth/*`, configurable `TRUST_PROXY_HOPS`.
   - Fields, crop seasons, spray logs (concurrent-safe `client_key` idempotency), server-side harvest date calculation, batched engine revalidation.
   - `asyncHandler` error handling, UUID & real-date validation (`YYYY-MM-DD` with `::text` queries to avoid timezone shift).
   - Alerts, notices, help contacts, lots, lot sharing/consent, organisation views, `DELETE /me`.
@@ -86,7 +86,7 @@ flowchart LR
 
 - **Web App (Vercel):** `https://kisan-drishti-eta.vercel.app` (set `WEB_ORIGIN=https://kisan-drishti-eta.vercel.app` on Render Platform).
 - **Platform API (Render):** `https://kisandrishti-1.onrender.com` (set `TRUST_PROXY_HOPS=1` for per-IP rate limiting).
-- **Engine API (Render):** `https://kisandrishti-losk.onrender.com` (`uvicorn app.main:app --host 0.0.0.0 --port $PORT`, `SPEECH_MODE=off`, `DEMO_MODE=false`).
+- **Engine API (Render):** `https://kisandrishti-losk.onrender.com` (`uvicorn app.main:app --host 0.0.0.0 --port $PORT`, `SPEECH_MODE=off`, `DEMO_MODE=false`, set `WEB_ORIGIN=https://kisan-drishti-eta.vercel.app`).
 
 ## Test, CI & Security Status
 
