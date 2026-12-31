@@ -1,9 +1,11 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import React from "react";
 import { useAuth } from "@/lib/auth-context";
 
 export function SampleRibbon({ label }: { label?: string }) {
+  const router = useRouter();
   const { previewMode, disablePreviewMode } = useAuth();
   if (!previewMode) return null;
   return (
@@ -13,7 +15,7 @@ export function SampleRibbon({ label }: { label?: string }) {
         type="button"
         onClick={() => {
           disablePreviewMode();
-          window.location.href = "/sign-in";
+          router.push("/sign-in");
         }}
       >
         Exit
