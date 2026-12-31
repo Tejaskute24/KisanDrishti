@@ -4,7 +4,7 @@ import Link from "next/link";
 import React, { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { cropLabel, districtLabel, pestLabel } from "@/lib/districts";
-import { formatLongDate, t } from "@/lib/i18n";
+import { formatLongDate, formatShortDate, t } from "@/lib/i18n";
 import { speakBrowser, stopBrowserSpeech } from "@/lib/speech";
 import type { HelpContact, Lang, Verdict } from "@/lib/types";
 import {
@@ -299,6 +299,32 @@ export function VerdictCard({
           </div>
         )}
       </section>
+
+      {verdict.alerts && verdict.alerts.length > 0 && (
+        <section className="kd-section" aria-label={d.districtTab}>
+          <span className="kd-eyebrow">{d.districtTab}</span>
+          {verdict.alerts.map((a, i) => (
+            <div key={`${a.issued_on}-${i}`} style={{ marginTop: i > 0 ? 12 : 4 }}>
+              <span className="kd-eyebrow">
+                {a.source} · {formatShortDate(a.issued_on, lang)}
+                {a.is_sample ? " · SAMPLE" : ""}
+              </span>
+              <h2 className="kd-h2">{a.pest || a.crop || a.kind}</h2>
+              <p className="kd-p">{a.body}</p>
+              {a.url && (
+                <a
+                  href={a.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="kd-btn alt"
+                >
+                  Open official bulletin →
+                </a>
+              )}
+            </div>
+          ))}
+        </section>
+      )}
 
       <button type="button" className="kd-btn alt" onClick={toggleSpeak}>
         {speaking ? <SquareIcon size={18} /> : <Volume2Icon />}

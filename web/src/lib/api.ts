@@ -338,7 +338,7 @@ export const api = {
     form.append("lang", lang);
     if (season_id) form.append("season_id", season_id);
     if (crop) form.append("crop", crop);
-    return request<AskResponse>(ENGINE_URL, "/ask/voice", {
+    return request<AskResponse>(ENGINE_URL, "/ask/audio", {
       method: "POST",
       body: form,
       timeoutMs: 45000,

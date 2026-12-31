@@ -630,7 +630,9 @@ function AskInner() {
                 <button
                   type="button"
                   className="kd-btn alt"
-                  onClick={() => setStep("type")}
+                  onClick={() => {
+                    void submitAsk({ answer: "no", useSession: true });
+                  }}
                 >
                   {d.noChange}
                 </button>

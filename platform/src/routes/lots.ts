@@ -90,15 +90,18 @@ export function createLotsRouter(config: PlatformConfig): Router {
     const pool = getPool(config);
     const { rows } = await pool.query(
       `select l.id, l.season_id, l.quantity_kg, l.declaration, l.created_at,
+              f.name as field_name,
               coalesce(
                 json_agg(json_build_object('org_id', s.org_id, 'org_name', o.name,
                                            'granted_at', s.granted_at, 'revoked_at', s.revoked_at))
                   filter (where s.org_id is not null), '[]') as shares
        from lot l
+       join crop_season cs on cs.id = l.season_id
+       join field f on f.id = cs.field_id
        left join lot_share s on s.lot_id = l.id
        left join organisation o on o.id = s.org_id
        where l.user_id = $1
-       group by l.id
+       group by l.id, f.name
        order by l.created_at desc`,
       [req.user!.id]
     );
