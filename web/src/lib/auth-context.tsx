@@ -92,9 +92,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     if (session.refresh_token) {
-      const token = await refreshAccessToken();
-      if (token) {
-        try {
+      try {
+        const token = await refreshAccessToken();
+        if (token) {
           const me = await api.getMe();
           setUser(me);
           setRole(me.role);
@@ -105,9 +105,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           }
           setReady(true);
           return;
-        } catch {
-          // fall through to device login attempt
         }
+      } catch {
+        // fall through to device login attempt
       }
     }
 

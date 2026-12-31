@@ -62,11 +62,14 @@ async function doRefreshLocked(): Promise<string | null> {
   const session = await loadSession();
   if (!session.refresh_token) return null;
 
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 15000);
   try {
     const res = await fetch(`${PLATFORM_URL}/auth/refresh`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ refresh_token: session.refresh_token }),
+      signal: ctrl.signal,
     });
     if (!res.ok) {
       if (res.status === 401) {
@@ -89,6 +92,8 @@ async function doRefreshLocked(): Promise<string | null> {
     return json.data.access_token;
   } catch {
     return null;
+  } finally {
+    clearTimeout(timer);
   }
 }
 

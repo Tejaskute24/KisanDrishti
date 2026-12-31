@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Brand } from "@/components/Brand";
 import { ArrowRightIcon } from "@/components/Icons";
 import { PouchScene } from "@/components/PouchScene";
@@ -40,19 +40,29 @@ const DEMO_CHECKS = [
 
 export default function MobileLanding() {
   const [selected, setSelected] = useState(0);
-  const [lineWidth, setLineWidth] = useState(24);
+  const lineFillRef = useRef<HTMLDivElement | null>(null);
   const { setLang, enablePreviewMode } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let raf = 0;
     const onScroll = () => {
-      const next = Math.min(100, Math.max(24, 24 + window.scrollY * 0.15));
-      setLineWidth(next);
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        const next = Math.min(100, Math.max(24, 24 + window.scrollY * 0.15));
+        if (lineFillRef.current) {
+          lineFillRef.current.style.width = `${next}%`;
+        }
+      });
     };
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
   }, []);
 
   const current = DEMO_CHECKS[selected];
@@ -111,7 +121,7 @@ export default function MobileLanding() {
             <b>14 Jan · Wait ends</b>
           </div>
           <div className="kd-line">
-            <div className="kd-line-fill" style={{ width: `${lineWidth}%` }} />
+            <div ref={lineFillRef} className="kd-line-fill" style={{ width: "24%" }} />
           </div>
         </div>
 
