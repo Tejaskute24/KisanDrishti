@@ -4,6 +4,7 @@ import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import {
   generateRandomToken,
+  hashPassword,
   hmacToken,
   signAccessToken,
   verifyPassword,
@@ -31,6 +32,14 @@ const emailLoginSchema = z
   .object({
     email: z.string().email(),
     password: z.string().min(1),
+  })
+  .strict();
+
+const orgSignupSchema = z
+  .object({
+    email: z.string().email(),
+    password: z.string().min(8).max(128),
+    join_code: z.string().min(4).max(32),
   })
   .strict();
 
@@ -151,6 +160,57 @@ export function createAuthRouter(config: PlatformConfig): Router {
     }
     const tokens = await issueTokenPair(user.id, user.role);
     res.json({ ok: true, data: { user_id: user.id, role: user.role, ...tokens } });
+  }));
+
+  router.post("/org/signup", deviceSignupLimiter, asyncHandler(async (req: Request, res: Response) => {
+    const parsed = orgSignupSchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      res.status(400).json({ ok: false, error: { code: "VALIDATION", message: parsed.error.message } });
+      return;
+    }
+    const pool = getPool(config);
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      const orgRes = await client.query<{ id: string; kind: UserRole }>(
+        `select id, kind from organisation where join_code = $1`,
+        [parsed.data.join_code.trim()]
+      );
+      const org = orgRes.rows[0];
+      if (!org) {
+        await client.query("ROLLBACK");
+        res.status(404).json({ ok: false, error: { code: "NOT_FOUND", message: "Invalid join code" } });
+        return;
+      }
+      const email = parsed.data.email.trim().toLowerCase();
+      const existing = await client.query<{ id: string }>(
+        `select id from app_user where lower(email) = $1`,
+        [email]
+      );
+      if (existing.rows[0]) {
+        await client.query("ROLLBACK");
+        res.status(409).json({ ok: false, error: { code: "CONFLICT", message: "Email already exists" } });
+        return;
+      }
+      const passwordHash = hashPassword(parsed.data.password);
+      const userRes = await client.query<{ id: string; role: UserRole }>(
+        `insert into app_user (role, email, password_hash) values ($1, $2, $3) returning id, role`,
+        [org.kind, email, passwordHash]
+      );
+      const user = userRes.rows[0]!;
+      await client.query(
+        `insert into org_member (org_id, user_id) values ($1, $2)`,
+        [org.id, user.id]
+      );
+      await client.query("COMMIT");
+      const tokens = await issueTokenPair(user.id, user.role);
+      res.status(201).json({ ok: true, data: { user_id: user.id, role: user.role, ...tokens } });
+    } catch (err) {
+      await client.query("ROLLBACK");
+      throw err;
+    } finally {
+      client.release();
+    }
   }));
 
   router.post("/refresh", refreshLimiter, asyncHandler(async (req: Request, res: Response) => {
