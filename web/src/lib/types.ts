@@ -147,6 +147,8 @@ export interface AlertItem {
   issued_on: string;
   valid_to: string | null;
   is_sample: boolean;
+  /** Date of a logged spray within three days of this rain warning. */
+  after_spray?: string | null;
 }
 
 export interface NoticeItem {
@@ -324,3 +326,7 @@ export interface OrgMember {
   joined_at: string;
 }
 
+export interface LeafResult {
+  state: "candidates" | "not_sure";
+  items: { crop: string; condition: string; score: number }[];
+}

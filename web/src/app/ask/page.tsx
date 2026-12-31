@@ -19,7 +19,8 @@ import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { SAMPLE_FIELDS, SAMPLE_KVK_CONTACTS, SAMPLE_VERDICTS } from "@/lib/demo-fixtures";
 import { cropLabel, districtLabel, langDisplayName, pestLabel } from "@/lib/districts";
-import { t } from "@/lib/i18n";
+import { formatLongDate, t } from "@/lib/i18n";
+import { loadVerdict, saveVerdict } from "@/lib/lastVerdict";
 import {
   isSpeechRecognitionSupported,
   startBrowserListening,
@@ -44,6 +45,12 @@ type AskStep =
   | "checking"
   | "verdict";
 
+const OUTDATED = {
+  mr: (d: string) => `नेटवर्क नाही. हे ${d} चे उत्तर आहे, आता बदलले असू शकते.`,
+  hi: (d: string) => `नेटवर्क नहीं है। यह ${d} का जवाब है, अब बदल गया हो सकता है।`,
+  en: (d: string) => `No network. This answer is from ${d} and may be outdated.`,
+};
+
 function AskInner() {
   const { ready, role, lang, district, previewMode } = useAuth();
   const router = useRouter();
@@ -60,6 +67,8 @@ function AskInner() {
   const [choices, setChoices] = useState<AskChoice[]>([]);
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [spokenText, setSpokenText] = useState<string | undefined>(undefined);
+  const [audioKey, setAudioKey] = useState<string | null>(null);
+  const [savedOn, setSavedOn] = useState<string | null>(null);
   const [contacts, setContacts] = useState<HelpContact[]>([]);
   const [fields, setFields] = useState<FieldItem[]>([]);
   const [selectedSeasonId, setSelectedSeasonId] = useState<string | undefined>(
@@ -190,6 +199,8 @@ function AskInner() {
     setFormulation(null);
     setVerdict(null);
     setSpokenText(undefined);
+    setAudioKey(null);
+    setSavedOn(null);
     setErrorMsg(null);
     setSpeechNote(null);
     setStep("voice");
@@ -212,6 +223,7 @@ function AskInner() {
       setVerdict(res.verdict);
       if (res.verdict.crop) setCrop(res.verdict.crop);
       setSpokenText(res.spoken_text);
+      setAudioKey(res.speech?.audio_key ?? null);
       setStep("verdict");
       return;
     }
@@ -231,6 +243,7 @@ function AskInner() {
     });
     setContacts(res.contacts);
     setSpokenText(res.spoken_text);
+    setAudioKey(res.speech?.audio_key ?? null);
     setStep("verdict");
   }, [crop, pest, formulation]);
 
@@ -249,6 +262,7 @@ function AskInner() {
       const myGen = ++requestGenRef.current;
 
       setErrorMsg(null);
+      setSavedOn(null);
       setStep("checking");
 
       if (previewMode) {
@@ -291,9 +305,18 @@ function AskInner() {
           ctrl.signal
         );
         if (myGen !== requestGenRef.current) return;
+        if (!opts.useSession) saveVerdict(lang, crop, textToSend, res);
         applyResponse(res);
       } catch (err) {
         if (myGen !== requestGenRef.current) return;
+        if (err instanceof ApiError && err.status === 0 && !opts.useSession) {
+          const saved = loadVerdict(lang, crop, textToSend);
+          if (saved) {
+            applyResponse(saved.res);
+            setSavedOn(saved.savedOn);
+            return;
+          }
+        }
         if (err instanceof Error && err.name === "AbortError") {
           setStep("type");
           return;
@@ -740,11 +763,17 @@ function AskInner() {
             </span>
             <h1 className="kd-h1">{d.labelResult}</h1>
           </div>
+          {savedOn && (
+            <div className="kd-info-box" role="status">
+              {OUTDATED[lang](formatLongDate(savedOn.slice(0, 10), lang))}
+            </div>
+          )}
           <VerdictCard
             verdict={verdict}
             lang={lang}
             district={district}
             spokenText={spokenText}
+            audioKey={audioKey}
             contacts={contacts}
             allowLog
             onLogSpray={handleLogFromVerdict}

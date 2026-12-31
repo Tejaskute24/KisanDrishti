@@ -12,6 +12,12 @@ import { districtLabel } from "@/lib/districts";
 import { formatLongDate, formatShortDate, t } from "@/lib/i18n";
 import type { AlertItem, NoticeItem } from "@/lib/types";
 
+const AFTER_SPRAY = {
+  mr: (d: string) => `तुम्ही ${d} ला फवारणी केली आहे.`,
+  hi: (d: string) => `आपने ${d} को छिड़काव किया था.`,
+  en: (d: string) => `You sprayed on ${d}.`,
+};
+
 function AlertsInner() {
   const params = useSearchParams();
   const router = useRouter();
@@ -92,7 +98,7 @@ function AlertsInner() {
             </div>
             <h2 className="kd-h2">{d.noCurrentBulletins}</h2>
             <p className="kd-p">
-              New MPKV bulletins for {districtLabel(district, lang)} will appear
+              New IMD and MPKV bulletins for {districtLabel(district, lang)} will appear
               here. {d.englishOnlyNote}
             </p>
             <Link href="/settings" className="kd-btn alt">
@@ -108,9 +114,12 @@ function AlertsInner() {
                 {a.is_sample ? " · SAMPLE" : ""}
               </span>
               <h2 className="kd-h2">{a.pest || a.crop || a.kind}</h2>
-              <p className="kd-p" lang="en">
-                {a.body}
-              </p>
+              {a.after_spray && (
+                <p className="kd-p" style={{ color: "#774500" }}>
+                  <strong>{AFTER_SPRAY[lang](formatShortDate(a.after_spray, lang))}</strong>
+                </p>
+              )}
+              <p className="kd-p">{a.body}</p>
               {a.url && (
                 <a
                   href={a.url}

@@ -1,0 +1,185 @@
+﻿alias,lang,ingredient,ingredient_found_in,spelling_ok (y/n),
+एसिटामिप्रिड,mr,acetamiprid,"in the mixture Acetamiprid + Bifenthrin: MUP insecticides 30.09.2026, page 3", onion or ban lists,['']
+एसिटामिप्रिड,hi,acetamiprid,"in the mixture Acetamiprid + Bifenthrin: MUP insecticides 30.09.2026, page 3", onion or ban lists,['']
+अझॉक्सिस्ट्रोबिन,mr,azoxystrobin,"in the mixture Azoxystrobin + Carbendazim + Thiamethoxam: MUP fungicides 30.09.2026, page 45", onion or ban lists,['']
+अझॉक्सिस्ट्रोबिन,hi,azoxystrobin,"in the mixture Azoxystrobin + Carbendazim + Thiamethoxam: MUP fungicides 30.09.2026, page 45", onion or ban lists,['']
+बेंटाझोन,mr,bentazone,"MUP herbicides 30.09.2026, page 4",,
+बेंटाझोन,hi,bentazone,"MUP herbicides 30.09.2026, page 4",,
+बीटा सायफ्लुथ्रिन,mr,beta-cyfluthrin,"in the mixture Beta-cyfluthrin + Imidacloprid: MUP insecticides 30.09.2026, page 57", onion or ban lists,['']
+बीटा सायफ्लुथ्रिन,hi,beta-cyfluthrin,"in the mixture Beta-cyfluthrin + Imidacloprid: MUP insecticides 30.09.2026, page 57", onion or ban lists,['']
+बायफेन्थ्रिन,mr,bifenthrin,"in the mixture Acetamiprid + Bifenthrin: MUP insecticides 30.09.2026, page 3", onion or ban lists,['']
+बायफेन्थ्रिन,hi,bifenthrin,"in the mixture Acetamiprid + Bifenthrin: MUP insecticides 30.09.2026, page 3", onion or ban lists,['']
+बोस्कॅलिड,mr,boscalid,"in the mixture Boscalid + Pyraclostrobin: MUP fungicides 30.09.2026, page 54", onion or ban lists,['']
+बोस्कॅलिड,hi,boscalid,"in the mixture Boscalid + Pyraclostrobin: MUP fungicides 30.09.2026, page 54", onion or ban lists,['']
+ब्रोफ्लॅनिलाइड,mr,broflanilide,"MUP insecticides 30.09.2026, page 7",,
+ब्रोफ्लॅनिलाइड,hi,broflanilide,"MUP insecticides 30.09.2026, page 7",,
+कार्बेन्डाझिम,mr,carbendazim,"in the mixture Azoxystrobin + Carbendazim + Thiamethoxam: MUP fungicides 30.09.2026, page 45", onion or ban lists,['']
+कार्बेन्डाझिम,hi,carbendazim,"in the mixture Azoxystrobin + Carbendazim + Thiamethoxam: MUP fungicides 30.09.2026, page 45", onion or ban lists,['']
+कार्बोफ्युरान,mr,carbofuran,"MUP insecticides 30.09.2026, page 11",,
+कार्बोफ्युरान,hi,carbofuran,"MUP insecticides 30.09.2026, page 11",,
+कार्बोक्सिन,mr,carboxin,"in the mixture Carboxin + Thiram: MUP fungicides 30.09.2026, page 57", onion or ban lists,['']
+कार्बोक्सिन,hi,carboxin,"in the mixture Carboxin + Thiram: MUP fungicides 30.09.2026, page 57", onion or ban lists,['']
+क्लोरँट्रानिलीप्रोल,mr,chlorantraniliprole,"MUP insecticides 30.09.2026, page 12",,
+क्लोरँट्रानिलीप्रोल,hi,chlorantraniliprole,"MUP insecticides 30.09.2026, page 12",,
+क्लोरफेनापायर,mr,chlorfenapyr,"MUP insecticides 30.09.2026, page 15",,
+क्लोरफेनापायर,hi,chlorfenapyr,"MUP insecticides 30.09.2026, page 15",,
+क्लोरफ्लुअझुरॉन,mr,chlorfluazuron,"MUP insecticides 30.09.2026, page 15",,
+क्लोरफ्लुअझुरॉन,hi,chlorfluazuron,"MUP insecticides 30.09.2026, page 15",,
+क्लोरिम्युरॉन इथाइल,mr,chlorimuron ethyl,"in the mixture Chlorimuron Ethyl + Surfactant: MUP herbicides 30.09.2026, page 6", onion or ban lists,['']
+क्लोरिम्युरॉन इथाइल,hi,chlorimuron ethyl,"in the mixture Chlorimuron Ethyl + Surfactant: MUP herbicides 30.09.2026, page 6", onion or ban lists,['']
+क्लोरोथॅलोनिल,mr,chlorothalonil,"in the mixture Metalaxyl M + Chlorothalonil: MUP fungicides 30.09.2026, page 74", onion or ban lists,['']
+क्लोरोथॅलोनिल,hi,chlorothalonil,"in the mixture Metalaxyl M + Chlorothalonil: MUP fungicides 30.09.2026, page 74", onion or ban lists,['']
+क्लोरपायरीफॉस,mr,chlorpyrifos,"MUP insecticides 30.09.2026, page 16",,
+क्लोरपायरीफॉस,hi,chlorpyrifos,"MUP insecticides 30.09.2026, page 16",,
+क्लेथोडिम,mr,clethodim,"MUP herbicides 30.09.2026, page 7",,
+क्लेथोडिम,hi,clethodim,"MUP herbicides 30.09.2026, page 7",,
+क्लोडिनाफॉप प्रोपार्जिल,mr,clodinafop propargyl,"in the mixture Haloxyfop R Methyl Ester + Clodinafop Propargyl: MUP herbicides 30.09.2026, page 77", onion or ban lists,['']
+क्लोडिनाफॉप प्रोपार्जिल,hi,clodinafop propargyl,"in the mixture Haloxyfop R Methyl Ester + Clodinafop Propargyl: MUP herbicides 30.09.2026, page 77", onion or ban lists,['']
+क्लोमाझोन,mr,clomazone,"MUP herbicides 30.09.2026, page 8",,
+क्लोमाझोन,hi,clomazone,"MUP herbicides 30.09.2026, page 8",,
+सायक्लॅनिलीप्रोल,mr,cyclaniliprole,"MUP insecticides 30.09.2026, page 20",,
+सायक्लॅनिलीप्रोल,hi,cyclaniliprole,"MUP insecticides 30.09.2026, page 20",,
+सायप्रोकोनाझोल,mr,cyproconazole,"in the mixture Azoxystrobin + Cyproconazole: MUP fungicides 30.09.2026, page 46", onion or ban lists,['']
+सायप्रोकोनाझोल,hi,cyproconazole,"in the mixture Azoxystrobin + Cyproconazole: MUP fungicides 30.09.2026, page 46", onion or ban lists,['']
+डेल्टामेथ्रिन,mr,deltamethrin,"MUP insecticides 30.09.2026, page 22",,
+डेल्टामेथ्रिन,hi,deltamethrin,"MUP insecticides 30.09.2026, page 22",,
+डायफेन्थियुरॉन,mr,diafenthiuron,"MUP insecticides 30.09.2026, page 23",,
+डायफेन्थियुरॉन,hi,diafenthiuron,"MUP insecticides 30.09.2026, page 23",,
+डायक्लोसुलम,mr,diclosulam,"MUP herbicides 30.09.2026, page 13",,
+डायक्लोसुलम,hi,diclosulam,"MUP herbicides 30.09.2026, page 13",,
+डायफेनोकोनाझोल,mr,difenoconazole,"MUP fungicides 30.09.2026, page 11",,
+डायफेनोकोनाझोल,hi,difenoconazole,"MUP fungicides 30.09.2026, page 11",,
+इमामेक्टिन बेन्झोएट,mr,emamectin benzoate,"MUP insecticides 30.09.2026, page 26",,
+इमामेक्टिन बेन्झोएट,hi,emamectin benzoate,"MUP insecticides 30.09.2026, page 26",,
+इपॉक्सीकोनाझोल,mr,epoxiconazole,"in the mixture Pyraclostrobin + Epoxiconazole: MUP fungicides 30.09.2026, page 82", onion or ban lists,['']
+इपॉक्सीकोनाझोल,hi,epoxiconazole,"in the mixture Pyraclostrobin + Epoxiconazole: MUP fungicides 30.09.2026, page 82", onion or ban lists,['']
+इथालफ्लुरालिन,mr,ethalfluralin,"MUP herbicides 30.09.2026, page 14",,
+इथालफ्लुरालिन,hi,ethalfluralin,"MUP herbicides 30.09.2026, page 14",,
+इथिऑन,mr,ethion,"MUP insecticides 30.09.2026, page 26",,
+इथिऑन,hi,ethion,"MUP insecticides 30.09.2026, page 26",,
+फेनोक्साप्रॉप पी इथाइल,mr,fenoxaprop-p-ethyl,"MUP herbicides 30.09.2026, page 14",,
+फेनोक्साप्रॉप पी इथाइल,hi,fenoxaprop-p-ethyl,"MUP herbicides 30.09.2026, page 14",,
+फिप्रोनिल,mr,fipronil,"MUP insecticides 30.09.2026, page 30",,
+फिप्रोनिल,hi,fipronil,"MUP insecticides 30.09.2026, page 30",,
+फ्लोनिकामिड,mr,flonicamid,"MUP insecticides 30.09.2026, page 31",,
+फ्लोनिकामिड,hi,flonicamid,"MUP insecticides 30.09.2026, page 31",,
+फ्लुअझिफॉप पी ब्युटाइल,mr,fluazifop-p-butyl,"MUP herbicides 30.09.2026, page 16",,
+फ्लुअझिफॉप पी ब्युटाइल,hi,fluazifop-p-butyl,"MUP herbicides 30.09.2026, page 16",,
+फ्लुबेंडियामाइड,mr,flubendiamide,"MUP insecticides 30.09.2026, page 32",,
+फ्लुबेंडियामाइड,hi,flubendiamide,"MUP insecticides 30.09.2026, page 32",,
+फ्लुक्लोरालिन,mr,fluchloralin,"MUP herbicides 30.09.2026, page 17",,
+फ्लुक्लोरालिन,hi,fluchloralin,"MUP herbicides 30.09.2026, page 17",,
+फ्लुडिओक्सोनिल,mr,fludioxonil,"in the mixture Sedaxane + Fludioxonil: MUP fungicides 30.09.2026, page 85", onion or ban lists,['']
+फ्लुडिओक्सोनिल,hi,fludioxonil,"in the mixture Sedaxane + Fludioxonil: MUP fungicides 30.09.2026, page 85", onion or ban lists,['']
+फ्लुमिओक्साझिन,mr,flumioxazin,"MUP herbicides 30.09.2026, page 17",,
+फ्लुमिओक्साझिन,hi,flumioxazin,"MUP herbicides 30.09.2026, page 17",,
+फ्लुओपिकोलाइड,mr,fluopicolide,"in the mixture Fluopicolide + Propamocarb Hydrochloride: MUP fungicides 30.09.2026, page 62", onion or ban lists,['']
+फ्लुओपिकोलाइड,hi,fluopicolide,"in the mixture Fluopicolide + Propamocarb Hydrochloride: MUP fungicides 30.09.2026, page 62", onion or ban lists,['']
+फ्लुओपायरम,mr,fluopyram,"in the mixture Fluopyram+Tebuconazole: MUP fungicides 30.09.2026, page 63", onion or ban lists,['']
+फ्लुओपायरम,hi,fluopyram,"in the mixture Fluopyram+Tebuconazole: MUP fungicides 30.09.2026, page 63", onion or ban lists,['']
+फ्लुरोक्सिपायर मेप्टाइल,mr,fluroxypyr meptyl,"MUP herbicides 30.09.2026, page 18",,
+फ्लुरोक्सिपायर मेप्टाइल,hi,fluroxypyr meptyl,"MUP herbicides 30.09.2026, page 18",,
+फ्लुथियासेट मिथाइल,mr,fluthiacet methyl,"MUP herbicides 30.09.2026, page 18",,
+फ्लुथियासेट मिथाइल,hi,fluthiacet methyl,"MUP herbicides 30.09.2026, page 18",,
+फ्लुक्सापायरोक्सॅड,mr,fluxapyroxad,"MUP fungicides 30.09.2026, page 13",,
+फ्लुक्सापायरोक्सॅड,hi,fluxapyroxad,"MUP fungicides 30.09.2026, page 13",,
+फोमेसाफेन,mr,fomesafen,"in the mixture Fluazifop-p-butyl + Fomesafen: MUP herbicides 30.09.2026, page 55", onion or ban lists,['']
+फोमेसाफेन,hi,fomesafen,"in the mixture Fluazifop-p-butyl + Fomesafen: MUP herbicides 30.09.2026, page 55", onion or ban lists,['']
+हॅलोक्सिफॉप आर मिथाइल,mr,haloxyfop r methyl,"MUP herbicides 30.09.2026, page 23",,
+हॅलोक्सिफॉप आर मिथाइल,hi,haloxyfop r methyl,"MUP herbicides 30.09.2026, page 23",,
+हेक्साकोनाझोल,mr,hexaconazole,"MUP fungicides 30.09.2026, page 14",,
+हेक्साकोनाझोल,hi,hexaconazole,"MUP fungicides 30.09.2026, page 14",,
+इमाझामोक्स,mr,imazamox,"in the mixture Imazethapyr + Imazamox: MUP herbicides 30.09.2026, page 60", onion or ban lists,['']
+इमाझामोक्स,hi,imazamox,"in the mixture Imazethapyr + Imazamox: MUP herbicides 30.09.2026, page 60", onion or ban lists,['']
+इमाझेथापायर,mr,imazethapyr,"MUP herbicides 30.09.2026, page 24",,
+इमाझेथापायर,hi,imazethapyr,"MUP herbicides 30.09.2026, page 24",,
+इमिडाक्लोप्रिड,mr,imidacloprid,"MUP insecticides 30.09.2026, page 35",,
+इमिडाक्लोप्रिड,hi,imidacloprid,"MUP insecticides 30.09.2026, page 35",,
+इंडोक्साकार्ब,mr,indoxacarb,"MUP insecticides 30.09.2026, page 37",,
+इंडोक्साकार्ब,hi,indoxacarb,"MUP insecticides 30.09.2026, page 37",,
+इपकोनाझोल,mr,ipconazole,"in the mixture Ipconazole + Metalaxyl: MUP fungicides 30.09.2026, page 68", onion or ban lists,['']
+इपकोनाझोल,hi,ipconazole,"in the mixture Ipconazole + Metalaxyl: MUP fungicides 30.09.2026, page 68", onion or ban lists,['']
+आयसोसायक्लोसेरम,mr,isocycloseram,"MUP insecticides 30.09.2026, page 38",,
+आयसोसायक्लोसेरम,hi,isocycloseram,"MUP insecticides 30.09.2026, page 38",,
+किटाझिन,mr,kitazin,"MUP fungicides 30.09.2026, page 16",,
+किटाझिन,hi,kitazin,"MUP fungicides 30.09.2026, page 16",,
+क्रेसोक्सिम मिथाइल,mr,kresoxim-methyl,"MUP fungicides 30.09.2026, page 16",,
+क्रेसोक्सिम मिथाइल,hi,kresoxim-methyl,"MUP fungicides 30.09.2026, page 16",,
+लॅम्ब्डा सायहॅलोथ्रिन,mr,lambda-cyhalothrin,"MUP insecticides 30.09.2026, page 39",,
+लॅम्ब्डा सायहॅलोथ्रिन,hi,lambda-cyhalothrin,"MUP insecticides 30.09.2026, page 39",,
+ल्युफेन्युरॉन,mr,lufenuron,"in the mixture Lufenuron + Emamectin benzoate: MUP insecticides 30.09.2026, page 79", onion or ban lists,['']
+ल्युफेन्युरॉन,hi,lufenuron,"in the mixture Lufenuron + Emamectin benzoate: MUP insecticides 30.09.2026, page 79", onion or ban lists,['']
+मॅन्कोझेब,mr,mancozeb,ban list: restricted,,
+मॅन्कोझेब,hi,mancozeb,ban list: restricted,,
+मेफेंट्रीफ्लुकोनाझोल,mr,mefentrifluconazole,"in the mixture Mefentrifluconazole + Fluxapyroxad + Pyraclostrobin: MUP fungicides 30.09.2026, page 73", onion or ban lists,['']
+मेफेंट्रीफ्लुकोनाझोल,hi,mefentrifluconazole,"in the mixture Mefentrifluconazole + Fluxapyroxad + Pyraclostrobin: MUP fungicides 30.09.2026, page 73", onion or ban lists,['']
+मेटालॅक्झिल,mr,metalaxyl,"in the mixture Ipconazole + Metalaxyl: MUP fungicides 30.09.2026, page 68", onion or ban lists,['']
+मेटालॅक्झिल,hi,metalaxyl,"in the mixture Ipconazole + Metalaxyl: MUP fungicides 30.09.2026, page 68", onion or ban lists,['']
+मेटामिफॉप,mr,metamifop,"in the mixture Metamifop + Imazethapyr + Imazamox: MUP herbicides 30.09.2026, page 62", onion or ban lists,['']
+मेटामिफॉप,hi,metamifop,"in the mixture Metamifop + Imazethapyr + Imazamox: MUP herbicides 30.09.2026, page 62", onion or ban lists,['']
+मेटिराम,mr,metiram,"MUP fungicides 30.09.2026, page 21",,
+मेटिराम,hi,metiram,"MUP fungicides 30.09.2026, page 21",,
+मेटोलाक्लोर,mr,metolachlor,"MUP herbicides 30.09.2026, page 28",,
+मेटोलाक्लोर,hi,metolachlor,"MUP herbicides 30.09.2026, page 28",,
+मेट्रिब्युझिन,mr,metribuzin,"MUP herbicides 30.09.2026, page 28",,
+मेट्रिब्युझिन,hi,metribuzin,"MUP herbicides 30.09.2026, page 28",,
+नोव्हाल्युरॉन,mr,novaluron,"in the mixture Novaluron + Indoxacarb: MUP insecticides 30.09.2026, page 80", onion or ban lists,['']
+नोव्हाल्युरॉन,hi,novaluron,"in the mixture Novaluron + Indoxacarb: MUP insecticides 30.09.2026, page 80", onion or ban lists,['']
+ऑक्सिडिमेटॉन मिथाइल,mr,oxydemeton-methyl,"MUP insecticides 30.09.2026, page 42",,
+ऑक्सिडिमेटॉन मिथाइल,hi,oxydemeton-methyl,"MUP insecticides 30.09.2026, page 42",,
+ऑक्सिफ्लुओरफेन,mr,oxyfluorfen,"MUP herbicides 30.09.2026, page 32",,
+ऑक्सिफ्लुओरफेन,hi,oxyfluorfen,"MUP herbicides 30.09.2026, page 32",,
+पेंडीमेथालिन,mr,pendimethalin,"MUP herbicides 30.09.2026, page 35",,
+पेंडीमेथालिन,hi,pendimethalin,"MUP herbicides 30.09.2026, page 35",,
+पेनफ्लुफेन,mr,penflufen,"in the mixture Penflufen + Trifloxystrobin: MUP fungicides 30.09.2026, page 77", onion or ban lists,['']
+पेनफ्लुफेन,hi,penflufen,"in the mixture Penflufen + Trifloxystrobin: MUP fungicides 30.09.2026, page 77", onion or ban lists,['']
+पिकोक्सिस्ट्रोबिन,mr,picoxystrobin,"MUP fungicides 30.09.2026, page 24",,
+पिकोक्सिस्ट्रोबिन,hi,picoxystrobin,"MUP fungicides 30.09.2026, page 24",,
+प्रोफेनोफॉस,mr,profenofos,"MUP insecticides 30.09.2026, page 43",,
+प्रोफेनोफॉस,hi,profenofos,"MUP insecticides 30.09.2026, page 43",,
+प्रोपामोकार्ब हायड्रोक्लोराइड,mr,propamocarb hydrochloride,"in the mixture Fluopicolide + Propamocarb Hydrochloride: MUP fungicides 30.09.2026, page 62", onion or ban lists,['']
+प्रोपामोकार्ब हायड्रोक्लोराइड,hi,propamocarb hydrochloride,"in the mixture Fluopicolide + Propamocarb Hydrochloride: MUP fungicides 30.09.2026, page 62", onion or ban lists,['']
+प्रोपाक्विझाफॉप,mr,propaquizafop,"MUP herbicides 30.09.2026, page 38",,
+प्रोपाक्विझाफॉप,hi,propaquizafop,"MUP herbicides 30.09.2026, page 38",,
+प्रोपिकोनाझोल,mr,propiconazole,"MUP fungicides 30.09.2026, page 25",,
+प्रोपिकोनाझोल,hi,propiconazole,"MUP fungicides 30.09.2026, page 25",,
+पायडिफ्लुमेटोफेन,mr,pydiflumetofen,"in the mixture Pydiflumetofen + Propiconazole: MUP fungicides 30.09.2026, page 81", onion or ban lists,['']
+पायडिफ्लुमेटोफेन,hi,pydiflumetofen,"in the mixture Pydiflumetofen + Propiconazole: MUP fungicides 30.09.2026, page 81", onion or ban lists,['']
+पायराक्लोस्ट्रोबिन,mr,pyraclostrobin,"MUP fungicides 30.09.2026, page 26",,
+पायराक्लोस्ट्रोबिन,hi,pyraclostrobin,"MUP fungicides 30.09.2026, page 26",,
+पायरीप्रोक्सिफेन,mr,pyriproxyfen,"in the mixture Pyriproxyfen + Bifenthrin: MUP insecticides 30.09.2026, page 84", onion or ban lists,['']
+पायरीप्रोक्सिफेन,hi,pyriproxyfen,"in the mixture Pyriproxyfen + Bifenthrin: MUP insecticides 30.09.2026, page 84", onion or ban lists,['']
+पायरोक्सासल्फोन,mr,pyroxasulfone,"MUP herbicides 30.09.2026, page 41",,
+पायरोक्सासल्फोन,hi,pyroxasulfone,"MUP herbicides 30.09.2026, page 41",,
+क्विनालफॉस,mr,quinalphos,"MUP insecticides 30.09.2026, page 45",,
+क्विनालफॉस,hi,quinalphos,"MUP insecticides 30.09.2026, page 45",,
+क्विझालोफॉप इथाइल,mr,quizalofop ethyl,"in the mixture Fomesafen + Quizalofop ethyl: MUP herbicides 30.09.2026, page 56", onion or ban lists,['']
+क्विझालोफॉप इथाइल,hi,quizalofop ethyl,"in the mixture Fomesafen + Quizalofop ethyl: MUP herbicides 30.09.2026, page 56", onion or ban lists,['']
+क्विझालोफॉप पी टेफ्युरिल,mr,quizalofop-p-tefuryl,quizalofop-p-tefuryl: not in our soybean, onion or ban lists,['']
+क्विझालोफॉप पी टेफ्युरिल,hi,quizalofop-p-tefuryl,quizalofop-p-tefuryl: not in our soybean, onion or ban lists,['']
+सेडॅक्सेन,mr,sedaxane,"in the mixture Sedaxane + Fludioxonil: MUP fungicides 30.09.2026, page 85", onion or ban lists,['']
+सेडॅक्सेन,hi,sedaxane,"in the mixture Sedaxane + Fludioxonil: MUP fungicides 30.09.2026, page 85", onion or ban lists,['']
+स्पिनेटोरम,mr,spinetoram,"MUP insecticides 30.09.2026, page 47",,
+स्पिनेटोरम,hi,spinetoram,"MUP insecticides 30.09.2026, page 47",,
+सल्फेंट्राझोन,mr,sulfentrazone,"MUP herbicides 30.09.2026, page 43",,
+सल्फेंट्राझोन,hi,sulfentrazone,"MUP herbicides 30.09.2026, page 43",,
+सल्फर,mr,sulphur,"in the mixture Tebuconazole + Sulphur: MUP fungicides 30.09.2026, page 86", onion or ban lists,['']
+सल्फर,hi,sulphur,"in the mixture Tebuconazole + Sulphur: MUP fungicides 30.09.2026, page 86", onion or ban lists,['']
+टेब्युकोनाझोल,mr,tebuconazole,"MUP fungicides 30.09.2026, page 37",,
+टेब्युकोनाझोल,hi,tebuconazole,"MUP fungicides 30.09.2026, page 37",,
+टेट्रानिलीप्रोल,mr,tetraniliprole,"MUP insecticides 30.09.2026, page 49",,
+टेट्रानिलीप्रोल,hi,tetraniliprole,"MUP insecticides 30.09.2026, page 49",,
+थायक्लोप्रिड,mr,thiacloprid,"MUP insecticides 30.09.2026, page 50",,
+थायक्लोप्रिड,hi,thiacloprid,"MUP insecticides 30.09.2026, page 50",,
+थायामेथोक्साम,mr,thiamethoxam,"MUP insecticides 30.09.2026, page 50",,
+थायामेथोक्साम,hi,thiamethoxam,"MUP insecticides 30.09.2026, page 50",,
+थायोफेनेट मिथाइल,mr,thiophanate methyl,"MUP fungicides 30.09.2026, page 40",,
+थायोफेनेट मिथाइल,hi,thiophanate methyl,"MUP fungicides 30.09.2026, page 40",,
+थायरम,mr,thiram,"in the mixture Carboxin + Thiram: MUP fungicides 30.09.2026, page 57", onion or ban lists,['']
+थायरम,hi,thiram,"in the mixture Carboxin + Thiram: MUP fungicides 30.09.2026, page 57", onion or ban lists,['']
+टॉल्फेनपायरॅड,mr,tolfenpyrad,"MUP insecticides 30.09.2026, page 53",,
+टॉल्फेनपायरॅड,hi,tolfenpyrad,"MUP insecticides 30.09.2026, page 53",,
+ट्रायफ्लोक्सिस्ट्रोबिन,mr,trifloxystrobin,"in the mixture Fluopyram + Trifloxystrobin: MUP fungicides 30.09.2026, page 64", onion or ban lists,['']
+ट्रायफ्लोक्सिस्ट्रोबिन,hi,trifloxystrobin,"in the mixture Fluopyram + Trifloxystrobin: MUP fungicides 30.09.2026, page 64", onion or ban lists,['']
+झायनेब,mr,zineb,"MUP fungicides 30.09.2026, page 42",,
+झायनेब,hi,zineb,"MUP fungicides 30.09.2026, page 42",,
