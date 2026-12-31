@@ -12,14 +12,46 @@ import { districtLabel } from "@/lib/districts";
 import { t } from "@/lib/i18n";
 import type { Verdict } from "@/lib/types";
 
+const QC_LABELS = {
+  mr: {
+    pest: "कीड",
+    selectPest: "कीड निवडा (ऐच्छिक)",
+    formulation: "फॉर्म्युलेशन",
+    selectFormulation: "फॉर्म्युलेशन निवडा",
+    loadingOptions: "पर्याय शोधत आहे...",
+    noOptions: "या पिकासाठी आणि उत्पादनासाठी यादीत पर्याय नाहीत.",
+  },
+  hi: {
+    pest: "कीट",
+    selectPest: "कीट चुनें (वैकल्पिक)",
+    formulation: "फॉर्म्युलेशन",
+    selectFormulation: "फॉर्म्युलेशन चुनें",
+    loadingOptions: "विकल्प लोड हो रहे हैं...",
+    noOptions: "इस फसल और उत्पाद के लिए सूची में विकल्प नहीं हैं।",
+  },
+  en: {
+    pest: "Pest",
+    selectPest: "Select pest (optional)",
+    formulation: "Formulation",
+    selectFormulation: "Select formulation",
+    loadingOptions: "Loading options...",
+    noOptions: "No listed pests/formulations for this crop and product.",
+  },
+};
+
 export default function QuickCheckPage() {
   const { ready, role, lang, district, previewMode } = useAuth();
   const router = useRouter();
   const d = t(lang);
+  const qcl = QC_LABELS[lang];
 
   const [crop, setCrop] = useState("onion");
-  const [pest, setPest] = useState("Thrips");
   const [product, setProduct] = useState("");
+  const [pest, setPest] = useState("");
+  const [formulation, setFormulation] = useState("");
+  const [pestOptions, setPestOptions] = useState<string[]>([]);
+  const [formulationOptions, setFormulationOptions] = useState<string[]>([]);
+  const [loadingOptions, setLoadingOptions] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Verdict | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -35,6 +67,46 @@ export default function QuickCheckPage() {
       setResult(SAMPLE_VERDICTS.E);
     }
   }, [ready, role, previewMode, router]);
+
+  useEffect(() => {
+    setPest("");
+    setFormulation("");
+    setPestOptions([]);
+    setFormulationOptions([]);
+    setResult(null);
+    if (previewMode) return;
+    const trimmed = product.trim();
+    if (!trimmed) {
+      setLoadingOptions(false);
+      return;
+    }
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => {
+      setLoadingOptions(true);
+      api
+        .registryOptions({ crop, product: trimmed, lang }, ctrl.signal)
+        .then((opts) => {
+          setPestOptions(opts.pests);
+          setFormulationOptions(opts.formulations);
+          if (opts.formulations.length === 1) {
+            setFormulation(opts.formulations[0]);
+          }
+        })
+        .catch(() => {
+          if (!ctrl.signal.aborted) {
+            setPestOptions([]);
+            setFormulationOptions([]);
+          }
+        })
+        .finally(() => {
+          if (!ctrl.signal.aborted) setLoadingOptions(false);
+        });
+    }, 300);
+    return () => {
+      clearTimeout(timer);
+      ctrl.abort();
+    };
+  }, [crop, product, lang, previewMode]);
 
   const handleCheck = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,8 +129,9 @@ export default function QuickCheckPage() {
     try {
       const v = await api.quickCheck({
         crop,
-        pest,
         product: product.trim(),
+        pest: pest || undefined,
+        formulation: formulation || undefined,
         lang,
       });
       setResult(v);
@@ -100,25 +173,6 @@ export default function QuickCheckPage() {
               </span>
             </div>
 
-            <label className="kd-label" htmlFor="qc-pest">
-              Pest
-            </label>
-            <div className="kd-input-wrap">
-              <select
-                id="qc-pest"
-                className="kd-select"
-                value={pest}
-                onChange={(e) => setPest(e.target.value)}
-              >
-                <option value="Thrips">Thrips</option>
-                <option value="Caterpillar">Caterpillar</option>
-                <option value="">Any / Not sure</option>
-              </select>
-              <span className="kd-input-icon">
-                <ChevronDownIcon />
-              </span>
-            </div>
-
             <label className="kd-label" htmlFor="qc-product">
               {d.product}
             </label>
@@ -135,6 +189,74 @@ export default function QuickCheckPage() {
                 <SearchIcon size={20} />
               </span>
             </div>
+
+            {loadingOptions && (
+              <p className="kd-p" style={{ fontSize: 14, marginTop: 6 }}>
+                {qcl.loadingOptions}
+              </p>
+            )}
+
+            {!previewMode && pestOptions.length > 0 && (
+              <>
+                <label className="kd-label" htmlFor="qc-pest">
+                  {qcl.pest}
+                </label>
+                <div className="kd-input-wrap">
+                  <select
+                    id="qc-pest"
+                    className="kd-select"
+                    value={pest}
+                    onChange={(e) => setPest(e.target.value)}
+                  >
+                    <option value="">{qcl.selectPest}</option>
+                    {pestOptions.map((p) => (
+                      <option key={p} value={p}>
+                        {p}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="kd-input-icon">
+                    <ChevronDownIcon />
+                  </span>
+                </div>
+              </>
+            )}
+
+            {!previewMode && formulationOptions.length > 1 && (
+              <>
+                <label className="kd-label" htmlFor="qc-formulation">
+                  {qcl.formulation}
+                </label>
+                <div className="kd-input-wrap">
+                  <select
+                    id="qc-formulation"
+                    className="kd-select"
+                    value={formulation}
+                    onChange={(e) => setFormulation(e.target.value)}
+                  >
+                    <option value="">{qcl.selectFormulation}</option>
+                    {formulationOptions.map((f) => (
+                      <option key={f} value={f}>
+                        {f}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="kd-input-icon">
+                    <ChevronDownIcon />
+                  </span>
+                </div>
+              </>
+            )}
+
+            {!previewMode &&
+              product.trim() &&
+              !loadingOptions &&
+              pestOptions.length === 0 &&
+              formulationOptions.length === 0 && (
+                <p className="kd-p" style={{ fontSize: 14, marginTop: 6 }}>
+                  {qcl.noOptions}
+                </p>
+              )}
 
             {errorMsg && (
               <div className="kd-error-box" role="alert">
@@ -181,4 +303,3 @@ export default function QuickCheckPage() {
     </FarmerShell>
   );
 }
-

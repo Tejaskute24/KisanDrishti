@@ -314,14 +314,18 @@ def _load_user_district(conn: psycopg.Connection, user_id: str) -> str | None:
 
 
 def _load_alerts(
-    conn: psycopg.Connection, district: str | None, crop: str, today_iso: str
+    conn: psycopg.Connection,
+    district: str | None,
+    crop: str,
+    today_iso: str,
+    lang: str = "en",
 ) -> list[dict[str, Any]]:
     if not district:
         return []
     with conn.cursor() as cur:
         cur.execute(
             r"""
-            select kind, body, source, issued_on, valid_to, url, is_sample
+            select kind, body, source, issued_on, valid_to, url, is_sample, district, crop, pest
             from bulletin
             where lower(district) = lower(%s)
               and (crop is null or trim(regexp_replace(lower(crop), '\s*\(.*\)\s*$', '')) = lower(%s))
@@ -332,18 +336,28 @@ def _load_alerts(
             (district, crop, today_iso, today_iso),
         )
         rows = cur.fetchall()
-    return [
-        {
-            "kind": r[0],
-            "text": r[1],
-            "source": r[2],
-            "issued_on": r[3].isoformat() if r[3] else None,
-            "valid_to": r[4].isoformat() if r[4] else None,
-            "url": r[5],
-            "is_sample": bool(r[6]),
-        }
-        for r in rows
-    ]
+    out: list[dict[str, Any]] = []
+    for r in rows:
+        raw_body = r[1]
+        if isinstance(raw_body, dict):
+            body_text = str(raw_body.get(lang) or raw_body.get("en") or "")
+        else:
+            body_text = str(raw_body or "")
+        out.append(
+            {
+                "kind": r[0],
+                "body": body_text,
+                "source": r[2],
+                "issued_on": r[3].isoformat() if r[3] else None,
+                "valid_to": r[4].isoformat() if r[4] else None,
+                "url": r[5],
+                "is_sample": bool(r[6]),
+                "district": r[7],
+                "crop": r[8],
+                "pest": r[9],
+            }
+        )
+    return out
 
 
 def _load_contacts(
@@ -467,6 +481,63 @@ def registry_check(
             cov,
         )
         return _ok(result.to_dict())
+
+
+@app.get("/registry/options")
+def registry_options(
+    crop: str = Query(..., min_length=1),
+    product: str = Query(..., min_length=1),
+    lang: str = Query(default="en", pattern="^(mr|hi|en)$"),
+    _user: dict[str, Any] = Depends(require_user),
+) -> dict[str, Any]:
+    """Return verified listed pests and formulations for one crop + product."""
+    crop = _spoken_crop(product) or normalize_crop(crop)
+    with get_conn() as conn:
+        aliases, known_ingredients = _load_aliases_and_ingredients(conn)
+        in_text = extract_products_from_text(
+            product, aliases, known_ingredients, lang=lang
+        )
+        canonical: str | None = None
+        if len(in_text) == 1:
+            canonical = in_text[0].ingredient
+        elif len(in_text) == 0:
+            matches = match_product(product, aliases, known_ingredients, lang=lang)
+            if matches and matches[0].source in ("exact_alias", "exact_ingredient"):
+                canonical = matches[0].ingredient
+
+        if not canonical:
+            return _ok({"ingredient": None, "pests": [], "formulations": []})
+
+        wanted = canonical_ingredient(canonical)
+        pests_set: set[str] = set()
+        forms_set: set[str] = set()
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                select distinct rr.pest, rr.formulation, rr.ingredient
+                from registry_row rr
+                join registry_source rs on rs.id = rr.source_id
+                where rs.active = true and rs.list_kind = 'use'
+                  and rr.verified_at is not null
+                  and lower(rr.crop) = lower(%s)
+                """,
+                (crop,),
+            )
+            for pest_cell, form_cell, row_ing in cur.fetchall():
+                if canonical_ingredient(row_ing) != wanted:
+                    continue
+                for p in split_pests(pest_cell):
+                    pests_set.add(p)
+                if form_cell:
+                    forms_set.add(str(form_cell).strip())
+
+        return _ok(
+            {
+                "ingredient": canonical,
+                "pests": sorted(pests_set),
+                "formulations": sorted(forms_set),
+            }
+        )
 
 
 class AskJsonRequest(BaseModel):
@@ -710,7 +781,7 @@ def ask_typed(
                     today_iso = get_today(settings).isoformat()
                     payload = pre_result.to_dict()
                     payload["id"] = vid
-                    payload["alerts"] = _load_alerts(conn, district, crop, today_iso)
+                    payload["alerts"] = _load_alerts(conn, district, crop, today_iso, body.lang)
                     spoken_text = render_verdict_speech(body.lang, payload)
                     return _ok(
                         {
@@ -830,7 +901,7 @@ def ask_typed(
         today_iso = get_today(settings).isoformat()
         payload = result.to_dict()
         payload["id"] = vid
-        payload["alerts"] = _load_alerts(conn, district, crop, today_iso)
+        payload["alerts"] = _load_alerts(conn, district, crop, today_iso, body.lang)
         spoken_text = render_verdict_speech(body.lang, payload)
 
         if result.status == "unknown":
