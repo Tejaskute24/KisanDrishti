@@ -26,6 +26,7 @@ from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.config import Settings, get_today, load_settings
+from app.matching.llm import suggest_ingredient
 from app.matching.matcher import (
     BrandAlias,
     canonical_ingredient,
@@ -43,9 +44,15 @@ from app.rules.verdict import (
     evaluate_verdict,
     split_pests,
 )
-from app.speech.provider import OffSpeechProvider, RemoteSpeechProvider, SpeechProvider
+from app.speech.provider import (
+    OffSpeechProvider,
+    RemoteSpeechProvider,
+    SpeechProvider,
+    tts_cache_key,
+)
 from app.templates.renderer import load_templates, render_verdict_speech
 from app.vision.checks import MAX_IMAGE_BYTES, is_valid_image_magic
+from app.vision.leaf import classify_leaf
 from app.vision.ocr import read_packet
 
 app = FastAPI(title="Appsolutely Engine", version="0.1.0")
@@ -137,6 +144,18 @@ def get_speech() -> SpeechProvider:
     if settings.speech_mode == "remote" and settings.speech_url:
         return RemoteSpeechProvider(settings.speech_url, settings.speech_token)
     return OffSpeechProvider()
+
+
+def _speech_ref(lang: str, text: str) -> dict[str, str | None]:
+    """Key of pre generated audio for this exact sentence, when there is one."""
+    key = tts_cache_key(lang, text)
+    try:
+        with get_conn() as conn, conn.cursor() as cur:
+            cur.execute("select 1 from tts_cache where key = %s", (key,))
+            found = cur.fetchone() is not None
+    except (psycopg.Error, HTTPException):
+        found = False
+    return {"audio_key": key if found else None}
 
 
 def get_conn() -> psycopg.Connection:
@@ -593,8 +612,16 @@ def ask_typed(
                 if matches and matches[0].source in ("exact_alias", "exact_ingredient"):
                     canonical_product = matches[0].ingredient
                     formulation = formulation or matches[0].formulation
-                elif matches and not body.session_id:
-                    cand = matches[0].ingredient
+                elif not body.session_id and (
+                    cand := matches[0].ingredient
+                    if matches
+                    else suggest_ingredient(
+                        product,
+                        known_ingredients,
+                        settings.llm_url,
+                        settings.names_url,
+                    )
+                ):
                     with conn.cursor() as cur:
                         expires = datetime.now(timezone.utc) + timedelta(minutes=15)
                         cur.execute(
@@ -688,7 +715,7 @@ def ask_typed(
                             "type": "verdict",
                             "verdict": payload,
                             "spoken_text": spoken_text,
-                            "speech": {"audio_key": None},
+                            "speech": _speech_ref(body.lang, spoken_text),
                         }
                     )
 
@@ -813,7 +840,7 @@ def ask_typed(
                     "verdict_id": vid,
                     "contacts": _load_contacts(conn, district),
                     "spoken_text": spoken_text,
-                    "speech": {"audio_key": None},
+                    "speech": _speech_ref(body.lang, spoken_text),
                 }
             )
 
@@ -822,7 +849,7 @@ def ask_typed(
                 "type": "verdict",
                 "verdict": payload,
                 "spoken_text": spoken_text,
-                "speech": {"audio_key": None},
+                "speech": _speech_ref(body.lang, spoken_text),
             }
         )
 
@@ -974,6 +1001,7 @@ def _packet_candidates(text: str) -> list[dict[str, Any]]:
 @app.post("/photo/crop")
 async def photo_crop(
     image: UploadFile = File(...),
+    crop: str | None = Form(default=None),
     _user: dict[str, Any] = Depends(require_user),
 ) -> dict[str, Any]:
     data = await image.read(MAX_IMAGE_BYTES + 1)
@@ -981,7 +1009,7 @@ async def photo_crop(
         raise HTTPException(status_code=413, detail="Image exceeds 5 MB limit")
     if not is_valid_image_magic(data):
         raise HTTPException(status_code=400, detail="Unsupported or invalid image file")
-    return _ok({"state": "not_sure", "items": []})
+    return _ok(await run_in_threadpool(classify_leaf, data, crop))
 
 
 @app.get("/guidance")

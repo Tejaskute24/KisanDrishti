@@ -142,4 +142,9 @@ flowchart LR
 
 - **Packet photo:** `pip install -r engine/requirements-vision.txt`. Without it the app asks the farmer to type the name.
 - **Fertiliser doses:** `python -m app.scripts.load_guidance`. A row in `data/guidance/fertiliser.csv` is shown only after a person checks it against the source page and fills `verified_by`.
+- **Rain warnings:** `cd engine; python -m app.scripts.fetch_alerts`, once a day. It reads the public district warning layer behind the IMD website (IMD's API needs a key). No heavy rain, nothing stored.
+- **Leaf photo check:** train once with `python -m app.scripts.train_leaf --soybean <dir> --onion <dir>` (see the script for the two CC BY 4.0 image sets). Without the files in `data/models/leaf/` every photo answers "not sure".
+- **Unfamiliar spellings:** set `LLM_URL=http://127.0.0.1:11434` with `ollama pull qwen3:1.7b`. It only proposes a listed ingredient for the farmer to confirm.
+- **Better Marathi name matching:** `uvicorn names_server:app --port 8200` in `speech_local/` (accept the terms for `bharatgenai/Param2-Embedding-1.4B`), then set `NAMES_URL=http://127.0.0.1:8200`. The first request embeds every listed name and takes several minutes on a CPU.
+- **Marathi answer audio:** `speech_local/tts_pregenerate.py` makes Indic Parler-TTS audio for chosen answer sentences in advance. Other answers use the browser voice.
 - **AI4Bharat speech to text:** accept the terms for `ai4bharat/indic-conformer-600m-multilingual`, sign in with `hf auth login`, install `speech_local/requirements-indic.txt`, then run `STT_BACKEND=indic uvicorn server:app --port 8100` in `speech_local/`. Set `SPEECH_MODE=remote` and `SPEECH_URL=http://127.0.0.1:8100` for the engine and `NEXT_PUBLIC_VOICE=server` for the website. Marathi product names are matched only once they are in the approved alias list.
