@@ -1,0 +1,10 @@
+crop,input_kind,name,qty_per_acre,unit,source_name,page,url,as_printed,verified_by
+soybean,fertiliser,Nitrogen (N),20.2,kg nutrient,MPKV research recommendations 2026,2,https://mpkv.ac.in/Uploads/Research/20261027_115327_5b42efd8f990e9156cab3c7d463b64f9.pdf,50 kg/ha,
+soybean,fertiliser,Phosphate (P2O5),30.4,kg nutrient,MPKV research recommendations 2026,2,https://mpkv.ac.in/Uploads/Research/20261027_115327_5b42efd8f990e9156cab3c7d463b64f9.pdf,75 kg/ha,
+soybean,fertiliser,Potash (K2O),18.2,kg nutrient,MPKV research recommendations 2026,2,https://mpkv.ac.in/Uploads/Research/20261027_115327_5b42efd8f990e9156cab3c7d463b64f9.pdf,45 kg/ha,
+soybean,organic,Farmyard manure,4.0,tonnes,MPKV research recommendations 2026,2,https://mpkv.ac.in/Uploads/Research/20261027_115327_5b42efd8f990e9156cab3c7d463b64f9.pdf,10 t/ha,
+onion,fertiliser,"Nitrogen (N), kharif",30.4,kg nutrient,"Good Agricultural Practices in Onion and Garlic, ICAR-DOGR and MANAGE",PDF page 23,https://www.manage.gov.in/publications/eBooks/Good%20Agricultural%20Practices%20in%20Onion%20and%20Garlic.pdf,75 kg/ha,
+onion,fertiliser,"Phosphate (P2O5), kharif",16.2,kg nutrient,"Good Agricultural Practices in Onion and Garlic, ICAR-DOGR and MANAGE",PDF page 23,https://www.manage.gov.in/publications/eBooks/Good%20Agricultural%20Practices%20in%20Onion%20and%20Garlic.pdf,40 kg/ha,
+onion,fertiliser,"Potash (K2O), kharif",16.2,kg nutrient,"Good Agricultural Practices in Onion and Garlic, ICAR-DOGR and MANAGE",PDF page 23,https://www.manage.gov.in/publications/eBooks/Good%20Agricultural%20Practices%20in%20Onion%20and%20Garlic.pdf,40 kg/ha,
+onion,fertiliser,"Sulphur (S), kharif",12.1,kg nutrient,"Good Agricultural Practices in Onion and Garlic, ICAR-DOGR and MANAGE",PDF page 23,https://www.manage.gov.in/publications/eBooks/Good%20Agricultural%20Practices%20in%20Onion%20and%20Garlic.pdf,30 kg/ha,
+onion,organic,Farmyard manure,6.1,tonnes,"Good Agricultural Practices in Onion and Garlic, ICAR-DOGR and MANAGE",PDF page 23,https://www.manage.gov.in/publications/eBooks/Good%20Agricultural%20Practices%20in%20Onion%20and%20Garlic.pdf,15 t/ha,

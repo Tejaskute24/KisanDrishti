@@ -1,0 +1,3 @@
+# Optional: packet photo reading. Without these the engine says it is unavailable.
+rapidocr>=3.0,<4.0
+onnxruntime>=1.20,<2.0

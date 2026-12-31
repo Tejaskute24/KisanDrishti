@@ -14,7 +14,9 @@ import type {
   FieldItem,
   HelpContact,
   Lang,
+  GuidanceItem,
   LotItem,
+  PacketResult,
   Me,
   Membership,
   NoticeItem,
@@ -324,6 +326,32 @@ export const api = {
   getOrgMembers: () => request<OrgMember[]>(PLATFORM_URL, "/org/members"),
 
   // Engine
+  getGuidance: (crop: string, acres: number) =>
+    request<{ found: boolean; items: GuidanceItem[] }>(
+      ENGINE_URL,
+      `/guidance?crop=${encodeURIComponent(crop)}&acres=${acres}`
+    ),
+  askVoice: (wav: Blob, lang: Lang, season_id?: string, crop?: string) => {
+    const form = new FormData();
+    form.append("audio", wav, "question.wav");
+    form.append("lang", lang);
+    if (season_id) form.append("season_id", season_id);
+    if (crop) form.append("crop", crop);
+    return request<AskResponse>(ENGINE_URL, "/ask/voice", {
+      method: "POST",
+      body: form,
+      timeoutMs: 45000,
+    });
+  },
+  packetPhoto: (image: Blob) => {
+    const form = new FormData();
+    form.append("image", image, "packet.jpg");
+    return request<PacketResult>(ENGINE_URL, "/photo/packet", {
+      method: "POST",
+      body: form,
+      timeoutMs: 60000,
+    });
+  },
   ask: (
     payload: {
       text?: string;

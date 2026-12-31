@@ -249,6 +249,25 @@ export interface LotShare {
   revoked_at: string | null;
 }
 
+export interface PacketCandidate {
+  ingredient: string;
+  formulation: string | null;
+}
+
+export interface PacketResult {
+  candidates: PacketCandidate[];
+  problem?: "unavailable" | "unreadable" | "blurry" | "no_match" | null;
+}
+
+export interface GuidanceItem {
+  name: string;
+  qty_total: number;
+  unit: string;
+  source_name: string;
+  page: string;
+  url: string;
+}
+
 export interface LotItem {
   id: string;
   code?: string;

@@ -46,6 +46,7 @@ from app.rules.verdict import (
 from app.speech.provider import OffSpeechProvider, RemoteSpeechProvider, SpeechProvider
 from app.templates.renderer import load_templates, render_verdict_speech
 from app.vision.checks import MAX_IMAGE_BYTES, is_valid_image_magic
+from app.vision.ocr import read_packet
 
 app = FastAPI(title="Appsolutely Engine", version="0.1.0")
 settings: Settings = load_settings()
@@ -955,7 +956,19 @@ async def photo_packet(
         raise HTTPException(status_code=413, detail="Image exceeds 5 MB limit")
     if not is_valid_image_magic(data):
         raise HTTPException(status_code=400, detail="Unsupported or invalid image file")
-    return _ok({"candidates": []})
+    text, problem = await run_in_threadpool(read_packet, data)
+    if problem:
+        return _ok({"candidates": [], "problem": problem})
+    candidates = await run_in_threadpool(_packet_candidates, text)
+    return _ok({"candidates": candidates, "problem": None if candidates else "no_match"})
+
+
+def _packet_candidates(text: str) -> list[dict[str, Any]]:
+    """Listed products named in the packet text. The farmer confirms before any check."""
+    with get_conn() as conn:
+        aliases, known = _load_aliases_and_ingredients(conn)
+    found = extract_products_from_text(text, aliases, known)
+    return [{"ingredient": c.ingredient, "formulation": c.formulation} for c in found[:3]]
 
 
 @app.post("/photo/crop")
