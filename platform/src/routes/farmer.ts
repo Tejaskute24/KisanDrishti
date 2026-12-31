@@ -254,7 +254,7 @@ export function createFarmerRouter(config: PlatformConfig): Router {
     const pool = getPool(config);
     const { rows } = await pool.query(
       `select sl.id, sl.sprayed_on::text as sprayed_on, sl.corrected_at, sl.verdict_id,
-              v.ingredient, v.formulation, v.status, v.wait_days
+              v.ingredient, v.formulation, v.pest, v.status, v.wait_days
        from spray_log sl
        join verdict v on v.id = sl.verdict_id
        where sl.season_id = $1 and sl.user_id = $2
@@ -321,7 +321,16 @@ export function createFarmerRouter(config: PlatformConfig): Router {
       userRes.rows[0]?.lang ?? "mr"
     );
     const noticesRes = await pool.query(
-      `select kind, spray_id, created_at from notice where user_id = $1 order by created_at desc`,
+      `select n.kind, n.spray_id, n.created_at,
+              v.ingredient as product, sl.sprayed_on::text as sprayed_on,
+              f.id as field_id, f.name as field_name
+       from notice n
+       join spray_log sl on sl.id = n.spray_id
+       join verdict v on v.id = sl.verdict_id
+       join crop_season cs on cs.id = sl.season_id
+       join field f on f.id = cs.field_id
+       where n.user_id = $1
+       order by n.created_at desc`,
       [req.user!.id]
     );
     res.json({ ok: true, data: { alerts, notices: noticesRes.rows } });
