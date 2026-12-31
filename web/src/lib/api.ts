@@ -19,6 +19,7 @@ import type {
   PacketResult,
   Me,
   Membership,
+  LeafResult,
   NoticeItem,
   OrgLotDetail,
   OrgLotItem,
@@ -351,6 +352,24 @@ export const api = {
       body: form,
       timeoutMs: 60000,
     });
+  },
+  leafPhoto: (image: Blob, crop: string) => {
+    const form = new FormData();
+    form.append("image", image, "leaf.jpg");
+    form.append("crop", crop);
+    return request<LeafResult>(ENGINE_URL, "/photo/crop", {
+      method: "POST",
+      body: form,
+      timeoutMs: 60000,
+    });
+  },
+  /** Pre generated answer audio. Null when it cannot be fetched. */
+  audio: async (key: string): Promise<Blob | null> => {
+    const token = getAccessToken() ?? (await refreshAccessToken());
+    const res = await fetch(`${ENGINE_URL}/audio/${encodeURIComponent(key)}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    return res.ok ? res.blob() : null;
   },
   ask: (
     payload: {
