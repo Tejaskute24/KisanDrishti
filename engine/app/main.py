@@ -703,6 +703,7 @@ def ask_typed(
                     "type": "question",
                     "session_id": sid,
                     "ask": "pest",
+                    "crop": crop,
                     "prompt": tpl["ask_pest"],
                     "choices": choices,
                     "speech": {"audio_key": None},

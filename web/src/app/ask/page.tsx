@@ -199,6 +199,7 @@ function AskInner() {
       setSessionId(res.session_id);
       setPromptText(res.prompt);
       setChoices(res.choices);
+      if (res.crop) setCrop(res.crop);
       if (res.ask === "confirm") setStep("confirm");
       else if (res.ask === "pest") setStep("pest");
       else if (res.ask === "formulation") setStep("formulation");
@@ -208,6 +209,7 @@ function AskInner() {
     }
     if (res.type === "verdict") {
       setVerdict(res.verdict);
+      if (res.verdict.crop) setCrop(res.verdict.crop);
       setSpokenText(res.spoken_text);
       setStep("verdict");
       return;

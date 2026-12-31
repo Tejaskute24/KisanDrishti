@@ -246,3 +246,8 @@ def test_listed_for_other_pests_is_not_reported_as_unapproved_for_the_crop() -> 
     assert evaluate_verdict(query, [_sample_row()], [], cov).reason == "pest_not_listed"
     query = VerdictQuery(crop="soybean", pest="girdle beetle", ingredient="other")
     assert evaluate_verdict(query, [_sample_row()], [], cov).reason == "no_row"
+
+
+def test_no_per_acre_number_without_a_unit() -> None:
+    res = compute_dose(dose_text="15 g a.i./ha", ai_g_per_ha=15, percent=4.9, dose_product_per_ha=300, dose_product_unit=None)
+    assert res.product_per_acre_approx is None and res.unit is None

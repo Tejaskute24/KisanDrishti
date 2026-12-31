@@ -15,7 +15,7 @@ export type VerdictReason =
   | "ban_list_incomplete"
   | "crop_not_covered"
   | "pest_unsure"
-  | "no_row";
+  | "pest_not_listed" | "no_row";
 
 export type HarvestReason =
   | null
@@ -190,6 +190,7 @@ export interface AskQuestionResponse {
   type: "question";
   session_id: string | null;
   ask: "confirm" | "pest" | "formulation" | "product" | "packet_photo";
+  crop?: string;
   notice?: string;
   prompt: string;
   choices: AskChoice[];

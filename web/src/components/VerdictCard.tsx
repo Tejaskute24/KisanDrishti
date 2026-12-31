@@ -137,7 +137,9 @@ export function VerdictCard({
       : status === "restricted"
       ? verdict.ban?.note || "Use is restricted under the notification."
       : status === "not_approved"
-      ? `This label does not cover ${cropLabel(verdict.crop, lang).toLowerCase()}.`
+      ? verdict.reason === "pest_not_listed"
+        ? `Listed for ${cropLabel(verdict.crop, lang).toLowerCase()}, but not against this pest.`
+        : `This label does not cover ${cropLabel(verdict.crop, lang).toLowerCase()}.`
       : "We could not match this formulation to a verified entry.";
 
   const hasDose =
@@ -173,7 +175,7 @@ export function VerdictCard({
           <div>
             {doseText && (
               <div className="kd-rule-row">
-                <span>{d.approxDose}</span>
+                <span>{verdict.dose?.product_per_acre_approx != null ? d.approxDose : d.labelText}</span>
                 <b>{doseText}</b>
               </div>
             )}
