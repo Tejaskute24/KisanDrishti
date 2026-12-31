@@ -16,7 +16,16 @@ if (Number.isInteger(trustProxyHops) && trustProxyHops > 0) {
 }
 
 app.use(helmet());
-app.use(cors({ origin: config.webOrigin, credentials: true }));
+const allowedOrigins = config.webOrigin
+  .split(",")
+  .map((o) => o.trim())
+  .filter(Boolean);
+app.use(
+  cors({
+    origin: allowedOrigins.length <= 1 ? (allowedOrigins[0] ?? false) : allowedOrigins,
+    credentials: true,
+  })
+);
 app.use(express.json({ limit: "1mb" }));
 
 export function ok<T>(res: Response, data: T, status = 200): Response {
