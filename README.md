@@ -49,7 +49,7 @@ flowchart LR
 
 ## Architecture
 
-- **`db/migrations/`** — Plain SQL PostgreSQL migrations (`001_registry.sql` – `009_schema_migrations.sql`) with Row Level Security enabled on all public tables (22 tables incl. `schema_migrations`).
+- **`db/migrations/`** — Plain SQL PostgreSQL migrations (`001_registry.sql` – `010_advisory.sql`) with Row Level Security enabled on all public tables (23 tables incl. `schema_migrations` and `advisory`).
 - **`contracts/`** — Frozen JSON API response/request contract schemas.
 - **`engine/`** — FastAPI (Python) service:
   - `rules/verdict.py`: Pure verdict engine (`banned` → `restricted` → `not_approved` → `registered` → `unknown`), mixture-component ban checks, clean pest-list splitting.
