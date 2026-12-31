@@ -6,6 +6,7 @@ explicit yes/no confirmation by the farmer.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 from difflib import SequenceMatcher
@@ -29,7 +30,16 @@ class MatchCandidate:
 
 _CANONICAL_SPELLINGS: dict[str, str] = {
     "chlorpyriphos": "chlorpyrifos",
+    "clodinafop-propargyl": "clodinafop propargyl",
+    "difenconazole": "difenoconazole",
+    "fluthiacet-methyl": "fluthiacet methyl",
+    "quizalofop-ethyl": "quizalofop ethyl",
+    "quizalofop –p-tefuryl": "quizalofop-p-tefuryl",
+    "thaimethoxam": "thiamethoxam",
 }
+
+# Formulation codes that the source tables sometimes leave glued to a name.
+_FORMULATION_TAIL = re.compile(r"(?:\s+(?:cs|ec|sc|wg|wp|ws|sl|zc|w/w)|(?<=[a-z])(?:wg|ws))$")
 
 CROP_SYNONYMS: dict[str, str] = {
     "jowar": "sorghum",
@@ -46,11 +56,43 @@ def normalize_crop(name: str) -> str:
 def canonical_ingredient(name: str) -> str:
     """Return canonical lowercase ingredient name with normalized '+' spacing."""
     cleaned = " ".join((name or "").strip().lower().split())
-    if "+" in cleaned:
-        parts = [p.strip() for p in cleaned.split("+") if p.strip()]
-        cleaned = " + ".join(_CANONICAL_SPELLINGS.get(p, p) for p in parts)
-        return cleaned
-    return _CANONICAL_SPELLINGS.get(cleaned, cleaned)
+    parts = []
+    for part in cleaned.split("+"):
+        part = _FORMULATION_TAIL.sub("", part.strip())
+        if part:
+            parts.append(_CANONICAL_SPELLINGS.get(part, part))
+    return " + ".join(parts)
+
+
+# Word beginnings, so inflected forms like सोयाबीनवर and कांद्यावर match.
+# Crops we hold no data for are listed too: they must answer "not covered", not another crop.
+_CROP_STEMS: dict[str, tuple[str, ...]] = {
+    "soybean": ("soybean", "soyabean", "soya", "सोयाबीन", "सोयाबिन", "सोया"),
+    "onion": ("onion", "कांदा", "कांद्", "कांदे", "प्याज"),
+    "cotton": ("cotton", "कापूस", "कापस", "कपास"),
+    "rice": ("rice", "paddy", "भात", "धान"),
+    "wheat": ("wheat", "गहू", "गव्ह", "गेहूं", "गेहूँ"),
+    "sugarcane": ("sugarcane", "ऊस", "उसा", "गन्ना", "गन्ने"),
+    "tomato": ("tomato", "टोमॅटो", "टमाटर"),
+    "chilli": ("chilli", "chili", "मिरची", "मिर्च"),
+    "okra": ("okra", "bhindi", "भेंडी", "भिंडी"),
+    "sorghum": ("sorghum", "jowar", "ज्वारी", "ज्वार"),
+    "maize": ("maize", "मका", "मक्का", "मक्या"),
+}
+# Ordinary words that begin like a crop name.
+_NOT_CROPS = ("भारत", "धान्य")
+
+
+def extract_crops(text: str) -> list[str]:
+    """Return the distinct crops named in a question, in the order they are said."""
+    found: list[str] = []
+    for word in re.split(r"[\s,.?!;:()\[\]\"'/+-]+", (text or "").lower()):
+        if not word or word.startswith(_NOT_CROPS):
+            continue
+        for crop, stems in _CROP_STEMS.items():
+            if word.startswith(stems) and crop not in found:
+                found.append(crop)
+    return found
 
 
 def normalise(text: str) -> str:

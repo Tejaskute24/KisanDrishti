@@ -28,6 +28,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.config import Settings, get_today, load_settings
 from app.matching.matcher import (
     BrandAlias,
+    canonical_ingredient,
+    extract_crops,
     extract_products_from_text,
     match_product,
     normalize_crop,
@@ -91,6 +93,14 @@ def _confirm_prompt(lang: str, candidate: str) -> tuple[str, list[dict[str, str]
         {"id": "yes", "label": "Yes"},
         {"id": "no", "label": "No"},
     ]
+
+
+def _spoken_crop(text: str) -> str | None:
+    """The crop the farmer named, which wins over the field's crop."""
+    crops = extract_crops(text)
+    if len(crops) > 1:
+        raise HTTPException(status_code=400, detail="Please ask about one crop at a time")
+    return crops[0] if crops else None
 
 
 def _ok(data: Any) -> dict[str, Any]:
@@ -201,11 +211,14 @@ def _load_active_registry_data(
                            percent, dose_ai_g_per_ha, dose_product_per_ha, dose_product_unit,
                            dose_text, wait_days, verified_at
                     from registry_row
-                    where source_id = %s and lower(crop) = lower(%s) and lower(ingredient) = lower(%s)
+                    where source_id = %s and lower(crop) = lower(%s)
                     """,
-                    (use_source_id, crop, ingredient),
+                    (use_source_id, crop),
                 )
+                wanted = canonical_ingredient(ingredient)
                 for r in cur.fetchall():
+                    if canonical_ingredient(r[6]) != wanted:
+                        continue
                     rows.append(
                         RegistryRowRecord(
                             id=r[0],
@@ -216,7 +229,7 @@ def _load_active_registry_data(
                             row_no=r[3],
                             crop=r[4],
                             pest=r[5],
-                            ingredient=r[6],
+                            ingredient=ingredient,
                             formulation=r[7],
                             percent=r[8],
                             dose_ai_g_per_ha=r[9],
@@ -234,10 +247,11 @@ def _load_active_registry_data(
                 select id, source_id, ingredient, crop, status, notification_ref,
                        effective_on, note, page, verified_at
                 from ban_rule
-                where source_id = %s and lower(ingredient) = lower(%s)
+                where source_id = %s
                 """,
-                (ban_source_id, ingredient),
+                (ban_source_id,),
             )
+            wanted_ban = canonical_ingredient(ingredient)
             for b in cur.fetchall():
                 bans.append(
                     BanRuleRecord(
@@ -245,7 +259,9 @@ def _load_active_registry_data(
                         source_id=b[1],
                         source_list="CIB&RC banned",
                         source_as_on=ban_as_on,
-                        ingredient=b[2],
+                        ingredient=ingredient
+                        if canonical_ingredient(b[2]) == wanted_ban
+                        else canonical_ingredient(b[2]),
                         crop=b[3],
                         status=b[4],
                         notification_ref=b[5],
@@ -343,7 +359,7 @@ def _load_aliases_and_ingredients(
         )
         for (ing,) in cur.fetchall():
             if ing:
-                ingredients.add(ing)
+                ingredients.add(canonical_ingredient(ing))
         cur.execute(
             """
             select distinct lower(br.ingredient)
@@ -354,7 +370,7 @@ def _load_aliases_and_ingredients(
         )
         for (ing,) in cur.fetchall():
             if ing:
-                ingredients.add(ing)
+                ingredients.add(canonical_ingredient(ing))
     return aliases, sorted(ingredients)
 
 
@@ -396,7 +412,7 @@ def registry_check(
     lang: str = Query(default="en", pattern="^(mr|hi|en)$"),
     _user: dict[str, Any] = Depends(require_user),
 ) -> dict[str, Any]:
-    crop = normalize_crop(crop)
+    crop = _spoken_crop(product) or normalize_crop(crop)
     with get_conn() as conn:
         aliases, known_ingredients = _load_aliases_and_ingredients(conn)
         in_text = extract_products_from_text(
@@ -444,8 +460,9 @@ def ask_typed(
     if not user_id:
         raise HTTPException(status_code=401, detail="Invalid token subject")
 
-    crop = normalize_crop(body.crop or "")
     product = (body.text or "").strip().lower()
+    spoken = None if body.session_id else _spoken_crop(product)
+    crop = spoken or normalize_crop(body.crop or "")
     pest = body.pest
     formulation = body.formulation
 
@@ -474,7 +491,8 @@ def ask_typed(
                             status_code=400,
                             detail="Session expired; please start a new question",
                         )
-                crop = crop or slots.get("crop", "")
+                # The session remembers the crop the question was about.
+                crop = slots.get("crop", "") or crop
                 product = slots.get("product", "") or product
                 pest = pest or slots.get("pest")
                 formulation = formulation or slots.get("formulation")
@@ -692,6 +710,7 @@ def ask_typed(
                     "type": "question",
                     "session_id": sid,
                     "ask": "pest",
+                    "crop": crop,
                     "prompt": tpl["ask_pest"],
                     "choices": choices,
                     "speech": {"audio_key": None},

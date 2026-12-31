@@ -45,7 +45,8 @@ def compute_dose(
             (prod_ha_dec / HA_TO_ACRE).quantize(Decimal(1), rounding=ROUND_HALF_UP)
         )
     elif (
-        ai_dec is not None
+        dose_product_unit in ("ml", "g")
+        and ai_dec is not None
         and ai_dec > 0
         and pct_dec is not None
         and Decimal(0) < pct_dec <= Decimal(100)

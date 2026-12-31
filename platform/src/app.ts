@@ -1,3 +1,4 @@
+import { pathToFileURL } from "node:url";
 import express, { type NextFunction, type Request, type Response } from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -45,7 +46,8 @@ app.use((_error: unknown, _req: Request, res: Response, _next: NextFunction) => 
   return err(res, 500, "INTERNAL", "Internal server error");
 });
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// pathToFileURL handles Windows drive letters and backslashes.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   app.listen(config.port, () => {
     console.log(`Appsolutely platform listening on port ${config.port}`);
   });
