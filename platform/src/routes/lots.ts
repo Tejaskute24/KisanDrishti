@@ -17,7 +17,7 @@ const createLotSchema = z
 
 const shareLotSchema = z
   .object({
-    org_id: z.string().uuid(),
+    org_id: z.guid(),
   })
   .strict();
 
@@ -89,8 +89,17 @@ export function createLotsRouter(config: PlatformConfig): Router {
   router.get("/lots", auth, requireRole("farmer"), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const pool = getPool(config);
     const { rows } = await pool.query(
-      `select id, season_id, quantity_kg, declaration, created_at
-       from lot where user_id = $1 order by created_at desc`,
+      `select l.id, l.season_id, l.quantity_kg, l.declaration, l.created_at,
+              coalesce(
+                json_agg(json_build_object('org_id', s.org_id, 'org_name', o.name,
+                                           'granted_at', s.granted_at, 'revoked_at', s.revoked_at))
+                  filter (where s.org_id is not null), '[]') as shares
+       from lot l
+       left join lot_share s on s.lot_id = l.id
+       left join organisation o on o.id = s.org_id
+       where l.user_id = $1
+       group by l.id
+       order by l.created_at desc`,
       [req.user!.id]
     );
     res.json({

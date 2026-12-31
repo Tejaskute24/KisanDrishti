@@ -13,7 +13,7 @@ import {
   SendIcon,
   SquareIcon,
 } from "@/components/Icons";
-import { ComingSoonBadge } from "@/components/StatusBadge";
+import { PacketPhoto } from "@/components/PacketPhoto";
 import { VerdictCard } from "@/components/VerdictCard";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -24,6 +24,7 @@ import {
   isSpeechRecognitionSupported,
   startBrowserListening,
 } from "@/lib/speech";
+import { startRecording } from "@/lib/recorder";
 import type {
   AskChoice,
   AskResponse,
@@ -324,6 +325,35 @@ function AskInner() {
     }
     setSpeechNote(null);
     setErrorMsg(null);
+    // With a speech server configured, record and send; otherwise the browser listens.
+    if (process.env.NEXT_PUBLIC_VOICE === "server" && !previewMode) {
+      setListening(true);
+      startRecording((wav) => {
+        setListening(false);
+        setSpeechNote(d.checking);
+        api
+          .askVoice(wav, lang, selectedSeasonId, crop)
+          .then((res) => {
+            setSpeechNote(null);
+            applyResponse(res);
+          })
+          .catch((err) => {
+            setSpeechNote(
+              err instanceof ApiError && err.status === 400
+                ? "Could not hear that clearly. Say it again or type it."
+                : "Could not listen right now. Please type your question."
+            );
+          });
+      })
+        .then((stop) => {
+          stopListenRef.current = stop;
+        })
+        .catch(() => {
+          setListening(false);
+          setSpeechNote("Microphone permission denied. Please type your question.");
+        });
+      return;
+    }
     if (!isSpeechRecognitionSupported()) {
       setSpeechNote("Voice input is not supported in this browser. Please type your question.");
       return;
@@ -488,6 +518,11 @@ function AskInner() {
             </div>
           )}
 
+          <button type="button" className="kd-btn alt" onClick={() => setStep("photo")}>
+            <CameraIcon />
+            {d.packetPhoto}
+          </button>
+
           <p className="kd-p">{d.coverageNote}</p>
         </div>
       )}
@@ -640,14 +675,16 @@ function AskInner() {
 
             {step === "photo" && (
               <>
-                <div style={{ marginBottom: 8 }}>
-                  <CameraIcon />
-                </div>
                 <h2 className="kd-h2">{d.packetPhoto}</h2>
-                <div style={{ margin: "8px 0 12px" }}>
-                  <ComingSoonBadge lang={lang} />
-                </div>
-                <p className="kd-p">{d.packetDesc}</p>
+                <PacketPhoto
+                  lang={lang}
+                  onPick={(c) => {
+                    const text = [c.ingredient, c.formulation].filter(Boolean).join(" ");
+                    setQuestion(text);
+                    setSessionId(null);
+                    void submitAsk({ text });
+                  }}
+                />
                 <button
                   type="button"
                   className="kd-btn"

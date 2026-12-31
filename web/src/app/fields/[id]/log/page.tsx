@@ -39,6 +39,7 @@ function SprayLogInner() {
   const [entries, setEntries] = useState<SprayLogEntry[]>([]);
   const [confirmEntry, setConfirmEntry] = useState<SprayLogEntry | null>(null);
   const [busy, setBusy] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
@@ -71,6 +72,7 @@ function SprayLogInner() {
           });
         }
       })
+      .then(() => setLoaded(true))
       .catch(() => setErrorMsg(d.errorGeneric));
   }, [ready, role, previewMode, id, params, router, d.errorGeneric]);
 
@@ -162,7 +164,9 @@ function SprayLogInner() {
         </div>
       )}
 
-      {entries.length === 0 ? (
+      {!loaded && !previewMode && !errorMsg ? (
+        <p className="kd-p" role="status">…</p>
+      ) : entries.length === 0 ? (
         <section className="kd-section">
           <p className="kd-p">{d.noSpraysRecorded}</p>
         </section>

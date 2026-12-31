@@ -137,3 +137,9 @@ flowchart LR
 - Harvest date logic lives only in `platform/src/services/harvest.ts`.
 - All dates use `Asia/Kolkata`. `DEMO_TODAY` is honoured only when `DEMO_MODE=true`.
 - Default `SPEECH_MODE=off` so the full typed flow works without speech models.
+
+## Optional features
+
+- **Packet photo:** `pip install -r engine/requirements-vision.txt`. Without it the app asks the farmer to type the name.
+- **Fertiliser doses:** `python -m app.scripts.load_guidance`. A row in `data/guidance/fertiliser.csv` is shown only after a person checks it against the source page and fills `verified_by`.
+- **AI4Bharat speech to text:** accept the terms for `ai4bharat/indic-conformer-600m-multilingual`, sign in with `hf auth login`, install `speech_local/requirements-indic.txt`, then run `STT_BACKEND=indic uvicorn server:app --port 8100` in `speech_local/`. Set `SPEECH_MODE=remote` and `SPEECH_URL=http://127.0.0.1:8100` for the engine and `NEXT_PUBLIC_VOICE=server` for the website. Marathi product names are matched only once they are in the approved alias list.

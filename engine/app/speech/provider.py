@@ -40,7 +40,7 @@ class OffSpeechProvider(SpeechProvider):
 
 class RemoteSpeechProvider(SpeechProvider):
     def __init__(
-        self, speech_url: str, speech_token: str, timeout_s: float = 12.0
+        self, speech_url: str, speech_token: str, timeout_s: float = 30.0
     ) -> None:
         self.speech_url = speech_url.rstrip("/")
         self.speech_token = speech_token

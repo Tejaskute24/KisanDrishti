@@ -46,6 +46,7 @@ from app.rules.verdict import (
 from app.speech.provider import OffSpeechProvider, RemoteSpeechProvider, SpeechProvider
 from app.templates.renderer import load_templates, render_verdict_speech
 from app.vision.checks import MAX_IMAGE_BYTES, is_valid_image_magic
+from app.vision.ocr import read_packet
 
 app = FastAPI(title="Appsolutely Engine", version="0.1.0")
 settings: Settings = load_settings()
@@ -374,21 +375,29 @@ def _load_aliases_and_ingredients(
     return aliases, sorted(ingredients)
 
 
-def _load_crop_pests(conn: psycopg.Connection, crop: str) -> list[str]:
+def _load_crop_pests(
+    conn: psycopg.Connection, crop: str, ingredient: str | None = None
+) -> list[str]:
+    """Pests listed on this crop, narrowed to one ingredient when it has rows."""
+    wanted = canonical_ingredient(ingredient) if ingredient else None
     pests: set[str] = set()
+    own: set[str] = set()
     with conn.cursor() as cur:
         cur.execute(
             """
-            select distinct rr.pest
+            select distinct rr.pest, rr.ingredient
             from registry_row rr
             join registry_source rs on rs.id = rr.source_id
             where rs.active = true and rr.verified_at is not null and lower(rr.crop) = lower(%s)
             """,
             (crop,),
         )
-        for (pest_cell,) in cur.fetchall():
+        for pest_cell, row_ingredient in cur.fetchall():
             for p in split_pests(pest_cell):
                 pests.add(p)
+                if wanted and canonical_ingredient(row_ingredient) == wanted:
+                    own.add(p)
+    pests = own or pests
     return sorted(pests)
 
 
@@ -684,7 +693,7 @@ def ask_typed(
                     )
 
             tpl = load_templates(body.lang)
-            crop_pests = _load_crop_pests(conn, crop)
+            crop_pests = _load_crop_pests(conn, crop, canonical_product)
             choices = [{"id": p, "label": p} for p in crop_pests]
             choices.append({"id": "other_or_not_sure", "label": "Other / Not sure"})
             with conn.cursor() as cur:
@@ -947,7 +956,19 @@ async def photo_packet(
         raise HTTPException(status_code=413, detail="Image exceeds 5 MB limit")
     if not is_valid_image_magic(data):
         raise HTTPException(status_code=400, detail="Unsupported or invalid image file")
-    return _ok({"candidates": []})
+    text, problem = await run_in_threadpool(read_packet, data)
+    if problem:
+        return _ok({"candidates": [], "problem": problem})
+    candidates = await run_in_threadpool(_packet_candidates, text)
+    return _ok({"candidates": candidates, "problem": None if candidates else "no_match"})
+
+
+def _packet_candidates(text: str) -> list[dict[str, Any]]:
+    """Listed products named in the packet text. The farmer confirms before any check."""
+    with get_conn() as conn:
+        aliases, known = _load_aliases_and_ingredients(conn)
+    found = extract_products_from_text(text, aliases, known)
+    return [{"ingredient": c.ingredient, "formulation": c.formulation} for c in found[:3]]
 
 
 @app.post("/photo/crop")
