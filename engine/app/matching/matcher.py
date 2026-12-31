@@ -78,6 +78,31 @@ _CROP_STEMS: dict[str, tuple[str, ...]] = {
     "okra": ("okra", "bhindi", "भेंडी", "भिंडी"),
     "sorghum": ("sorghum", "jowar", "ज्वारी", "ज्वार"),
     "maize": ("maize", "मका", "मक्का", "मक्या"),
+    "pea": ("pea", "peas", "वाटाणा", "वाटाण्या", "मटर"),
+    "tea": ("tea", "चहा", "चाय"),
+    "tobacco": ("tobacco", "तंबाखू", "तंबाकू"),
+    "mango": ("mango", "आंबा", "आंब्या", "आम"),
+    "ber": ("ber", "बोर", "बोरा", "बेर"),
+    "citrus": ("citrus", "लिंबूवर्गीय", "लिंबू"),
+    "guava": ("guava", "पेरू", "पेरु", "अमरूद"),
+    "castor": ("castor", "एरंडी", "अरंडी"),
+    "sunflower": ("sunflower", "सूर्यफूल", "सूर्यफुला", "सूरजमुखी"),
+    "brinjal": ("brinjal", "वांगी", "वांग्या", "बैंगन"),
+    "cauliflower": ("cauliflower", "फुलकोबी", "फूलगोभी"),
+    "radish": ("radish", "मुळा", "मूली"),
+    "turnip": ("turnip", "शलजम"),
+    "apple": ("apple", "सफरचंद", "सेब"),
+    "grape": ("grape", "द्राक्ष", "अंगूर"),
+    "tapioca": ("tapioca", "कसावा", "साबुदाणा"),
+    "potato": ("potato", "बटाटा", "बटाट्या", "आलू"),
+    "groundnut": ("groundnut", "भुईमूग", "भुईमुगा", "मूंगफली"),
+    "jute": ("jute", "जूट", "ताग"),
+    "cardamom": ("cardamom", "वेलची", "इलायची"),
+    "tur": ("pigeon pea", "tur", "तूर", "तुरी", "अरहर"),
+    "pomegranate": ("pomegranate", "डाळिंब", "अनार"),
+    "chickpea": ("chickpea", "हरभरा", "हरभऱ्या", "चने", "चना"),
+    "banana": ("banana", "केळी", "केले"),
+    "vegetables": ("vegetables", "vegetable", "भाजीपाला", "भाजीपाल्या", "सब्जी", "सब्जियों"),
 }
 # Ordinary words that begin like a crop name.
 _NOT_CROPS = ("भारत", "धान्य")
@@ -192,7 +217,11 @@ def extract_products_from_text(
     cleaned_text = normalise(
         "".join(ch if ch not in "?,.:;!()[]\"'" else " " for ch in norm_text)
     )
-    # Normalize spacing around '+' so 'a+b', 'a +b', and 'a + b' match identically.
+    # Apply canonical spelling to individual tokens in the farmer's sentence
+    # so variants like "Chlorpyriphos" match "chlorpyrifos" directly.
+    cleaned_text = " ".join(
+        _CANONICAL_SPELLINGS.get(tok, tok) for tok in cleaned_text.split()
+    )
     cleaned_text = (
         " ".join(
             " + ".join(p.strip() for p in cleaned_text.split("+") if p.strip()).split()
