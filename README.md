@@ -84,14 +84,16 @@ flowchart LR
 
 ## Deployment
 
+- **Web App (Vercel):** `https://kisan-drishti-eta.vercel.app` (set `WEB_ORIGIN=https://kisan-drishti-eta.vercel.app` on Render Platform).
 - **Platform API (Render):** `https://kisandrishti-1.onrender.com` (set `TRUST_PROXY_HOPS=1` for per-IP rate limiting).
-- **Engine API (Render):** `uvicorn app.main:app --host 0.0.0.0 --port $PORT` (`SPEECH_MODE=off`, `DEMO_MODE=false`).
+- **Engine API (Render):** `https://kisandrishti-losk.onrender.com` (`uvicorn app.main:app --host 0.0.0.0 --port $PORT`, `SPEECH_MODE=off`, `DEMO_MODE=false`).
 
 ## Test, CI & Security Status
 
-- **`engine/`:** `python -m pytest -v` — **41 / 41 passed**.
-- **`platform/`:** `npm test` — **12 / 12 passed** (`vitest v4.1.12`), `npm run build` (`tsc`) clean, `npm audit` — **0 vulnerabilities**.
-- **CI (`.github/workflows/ci.yml`):** Postgres 17 service, double `apply_migrations` idempotency check, ban/contact/alias loaders, `ruff check`, `pytest -v`, non-blocking `eval_50.py` evaluation, `npm test`, and `npm run build`.
+- **`engine/`:** `python -m pytest -q` — **72 / 72 passed**.
+- **`platform/`:** `npm test` — **15 / 15 passed** (`vitest v4.1.12`), `npm run build` (`tsc`) clean, `npm audit` — **0 vulnerabilities**.
+- **`web/`:** `npm run typecheck`, `npm run lint` (`0 errors, 0 warnings`), and `npm run build` clean (Next.js 16.5.3 Turbopack).
+- **CI (`.github/workflows/ci.yml`):** Postgres 17 service, double `apply_migrations` idempotency check, ban/contact/alias loaders, `ruff check`, `pytest -v`, non-blocking `eval_50.py` evaluation, `platform` (`npm test`, `npm run build`), and `web` (`typecheck`, `lint`, `build`).
 
 ## Quick Start (Fresh Database, No Manual SQL)
 
@@ -126,6 +128,11 @@ flowchart LR
    cd web
    npm install
    npm run dev
+   ```
+5. Create an FPO or buyer login (after running `platform` build):
+   ```bash
+   cd platform
+   DATABASE_URL=... ORG_USER_EMAIL=... ORG_USER_PASSWORD=... ORG_JOIN_CODE=... node scripts/create-org-user.mjs
    ```
 
 ## Safety Rules
