@@ -9,5 +9,6 @@
   "banned": "Do not spray {ingredient}. It is banned. See notification {ref}.",
   "restricted": "Do not spray {ingredient}. It is restricted. See notification {ref}.",
   "not_approved": "{ingredient} is not approved for {crop} in the verified list.",
+  "not_for_pest": "{ingredient} is not listed against this pest on {crop}. It is listed for other pests. Please ask KVK.",
   "unknown": "I could not find a verified record for this product. Please ask KVK."
 }

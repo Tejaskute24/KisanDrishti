@@ -32,6 +32,7 @@ class Settings:
     speech_url: str
     speech_token: str
     llm_url: str
+    names_url: str
     demo_mode: bool
     demo_today: str | None
     web_origin: str
@@ -50,6 +51,7 @@ def load_settings() -> Settings:
         speech_url=os.getenv("SPEECH_URL", ""),
         speech_token=os.getenv("SPEECH_TOKEN", ""),
         llm_url=os.getenv("LLM_URL", ""),
+        names_url=os.getenv("NAMES_URL", ""),
         demo_mode=os.getenv("DEMO_MODE", "false").lower() == "true",
         demo_today=os.getenv("DEMO_TODAY") or None,
         web_origin=os.getenv("WEB_ORIGIN", "http://localhost:3000").strip(),

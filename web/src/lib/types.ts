@@ -15,7 +15,7 @@ export type VerdictReason =
   | "ban_list_incomplete"
   | "crop_not_covered"
   | "pest_unsure"
-  | "no_row";
+  | "pest_not_listed" | "no_row";
 
 export type HarvestReason =
   | null
@@ -147,6 +147,8 @@ export interface AlertItem {
   issued_on: string;
   valid_to: string | null;
   is_sample: boolean;
+  /** Date of a logged spray within three days of this rain warning. */
+  after_spray?: string | null;
 }
 
 export interface NoticeItem {
@@ -190,6 +192,7 @@ export interface AskQuestionResponse {
   type: "question";
   session_id: string | null;
   ask: "confirm" | "pest" | "formulation" | "product" | "packet_photo";
+  crop?: string;
   notice?: string;
   prompt: string;
   choices: AskChoice[];
@@ -248,6 +251,25 @@ export interface LotShare {
   revoked_at: string | null;
 }
 
+export interface PacketCandidate {
+  ingredient: string;
+  formulation: string | null;
+}
+
+export interface PacketResult {
+  candidates: PacketCandidate[];
+  problem?: "unavailable" | "unreadable" | "blurry" | "no_match" | null;
+}
+
+export interface GuidanceItem {
+  name: string;
+  qty_total: number;
+  unit: string;
+  source_name: string;
+  page: string;
+  url: string;
+}
+
 export interface LotItem {
   id: string;
   code?: string;
@@ -304,3 +326,7 @@ export interface OrgMember {
   joined_at: string;
 }
 
+export interface LeafResult {
+  state: "candidates" | "not_sure";
+  items: { crop: string; condition: string; score: number }[];
+}

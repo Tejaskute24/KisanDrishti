@@ -14,9 +14,12 @@ import type {
   FieldItem,
   HelpContact,
   Lang,
+  GuidanceItem,
   LotItem,
+  PacketResult,
   Me,
   Membership,
+  LeafResult,
   NoticeItem,
   OrgLotDetail,
   OrgLotItem,
@@ -324,6 +327,50 @@ export const api = {
   getOrgMembers: () => request<OrgMember[]>(PLATFORM_URL, "/org/members"),
 
   // Engine
+  getGuidance: (crop: string, acres: number) =>
+    request<{ found: boolean; items: GuidanceItem[] }>(
+      ENGINE_URL,
+      `/guidance?crop=${encodeURIComponent(crop)}&acres=${acres}`
+    ),
+  askVoice: (wav: Blob, lang: Lang, season_id?: string, crop?: string) => {
+    const form = new FormData();
+    form.append("audio", wav, "question.wav");
+    form.append("lang", lang);
+    if (season_id) form.append("season_id", season_id);
+    if (crop) form.append("crop", crop);
+    return request<AskResponse>(ENGINE_URL, "/ask/voice", {
+      method: "POST",
+      body: form,
+      timeoutMs: 45000,
+    });
+  },
+  packetPhoto: (image: Blob) => {
+    const form = new FormData();
+    form.append("image", image, "packet.jpg");
+    return request<PacketResult>(ENGINE_URL, "/photo/packet", {
+      method: "POST",
+      body: form,
+      timeoutMs: 60000,
+    });
+  },
+  leafPhoto: (image: Blob, crop: string) => {
+    const form = new FormData();
+    form.append("image", image, "leaf.jpg");
+    form.append("crop", crop);
+    return request<LeafResult>(ENGINE_URL, "/photo/crop", {
+      method: "POST",
+      body: form,
+      timeoutMs: 60000,
+    });
+  },
+  /** Pre generated answer audio. Null when it cannot be fetched. */
+  audio: async (key: string): Promise<Blob | null> => {
+    const token = getAccessToken() ?? (await refreshAccessToken());
+    const res = await fetch(`${ENGINE_URL}/audio/${encodeURIComponent(key)}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    return res.ok ? res.blob() : null;
+  },
   ask: (
     payload: {
       text?: string;

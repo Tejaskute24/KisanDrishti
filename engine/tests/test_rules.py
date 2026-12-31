@@ -236,3 +236,18 @@ def test_number_check_blocks_invented_number():
     assert number_check("मात्रा १५, प्रतीक्षा ३१ दिवस", verdict) is True
     assert number_check("मात्रा ५००, प्रतीक्षा ३१ दिवस", verdict) is False
     assert "31" in render_verdict_speech("en", verdict)
+
+
+def test_listed_for_other_pests_is_not_reported_as_unapproved_for_the_crop() -> None:
+    cov = CoverageInfo(
+        crop_complete=True, ban_list_complete=True, use_source_as_on=USE_DATE, ban_source_as_on=BAN_DATE
+    )
+    query = VerdictQuery(crop="soybean", pest="girdle beetle", ingredient="lambda-cyhalothrin")
+    assert evaluate_verdict(query, [_sample_row()], [], cov).reason == "pest_not_listed"
+    query = VerdictQuery(crop="soybean", pest="girdle beetle", ingredient="other")
+    assert evaluate_verdict(query, [_sample_row()], [], cov).reason == "no_row"
+
+
+def test_no_per_acre_number_without_a_unit() -> None:
+    res = compute_dose(dose_text="15 g a.i./ha", ai_g_per_ha=15, percent=4.9, dose_product_per_ha=300, dose_product_unit=None)
+    assert res.product_per_acre_approx is None and res.unit is None

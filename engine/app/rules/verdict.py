@@ -330,9 +330,16 @@ def evaluate_verdict(
                 if coverage.use_source_as_on
                 else None,
             )
+        # Listed on this crop but against other pests is a different answer.
+        listed_on_crop = any(
+            r.verified_at is not None
+            and _norm(r.crop) == crop
+            and _norm(r.ingredient) == ingredient
+            for r in rows
+        )
         return VerdictResult(
             status="not_approved",
-            reason="no_row",
+            reason="pest_not_listed" if listed_on_crop else "no_row",
             crop=crop,
             pest=pest,
             ingredient=ingredient,

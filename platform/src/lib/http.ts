@@ -1,7 +1,8 @@
 import type { NextFunction, Request, RequestHandler, Response } from "express";
 import { z } from "zod";
 
-export const uuidSchema = z.string().uuid();
+// Any id Postgres accepts; the seeded demo organisations are not RFC version 4.
+export const uuidSchema = z.guid();
 
 export function isValidDateOnly(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;

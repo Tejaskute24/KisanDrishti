@@ -26,8 +26,11 @@ from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.config import Settings, get_today, load_settings
+from app.matching.llm import suggest_ingredient
 from app.matching.matcher import (
     BrandAlias,
+    canonical_ingredient,
+    extract_crops,
     extract_products_from_text,
     match_product,
     normalize_crop,
@@ -41,9 +44,16 @@ from app.rules.verdict import (
     evaluate_verdict,
     split_pests,
 )
-from app.speech.provider import OffSpeechProvider, RemoteSpeechProvider, SpeechProvider
+from app.speech.provider import (
+    OffSpeechProvider,
+    RemoteSpeechProvider,
+    SpeechProvider,
+    tts_cache_key,
+)
 from app.templates.renderer import load_templates, render_verdict_speech
 from app.vision.checks import MAX_IMAGE_BYTES, is_valid_image_magic
+from app.vision.leaf import classify_leaf
+from app.vision.ocr import read_packet
 
 app = FastAPI(title="Appsolutely Engine", version="0.1.0")
 settings: Settings = load_settings()
@@ -93,6 +103,14 @@ def _confirm_prompt(lang: str, candidate: str) -> tuple[str, list[dict[str, str]
     ]
 
 
+def _spoken_crop(text: str) -> str | None:
+    """The crop the farmer named, which wins over the field's crop."""
+    crops = extract_crops(text)
+    if len(crops) > 1:
+        raise HTTPException(status_code=400, detail="Please ask about one crop at a time")
+    return crops[0] if crops else None
+
+
 def _ok(data: Any) -> dict[str, Any]:
     return {"ok": True, "data": data}
 
@@ -126,6 +144,20 @@ def get_speech() -> SpeechProvider:
     if settings.speech_mode == "remote" and settings.speech_url:
         return RemoteSpeechProvider(settings.speech_url, settings.speech_token)
     return OffSpeechProvider()
+
+
+def _speech_ref(
+    conn: psycopg.Connection, lang: str, text: str
+) -> dict[str, str | None]:
+    """Key of pre generated audio for this exact sentence, when there is one."""
+    key = tts_cache_key(lang, text)
+    try:
+        with conn.cursor() as cur:
+            cur.execute("select 1 from tts_cache where key = %s", (key,))
+            found = cur.fetchone() is not None
+    except psycopg.Error:
+        found = False
+    return {"audio_key": key if found else None}
 
 
 def get_conn() -> psycopg.Connection:
@@ -201,11 +233,14 @@ def _load_active_registry_data(
                            percent, dose_ai_g_per_ha, dose_product_per_ha, dose_product_unit,
                            dose_text, wait_days, verified_at
                     from registry_row
-                    where source_id = %s and lower(crop) = lower(%s) and lower(ingredient) = lower(%s)
+                    where source_id = %s and lower(crop) = lower(%s)
                     """,
-                    (use_source_id, crop, ingredient),
+                    (use_source_id, crop),
                 )
+                wanted = canonical_ingredient(ingredient)
                 for r in cur.fetchall():
+                    if canonical_ingredient(r[6]) != wanted:
+                        continue
                     rows.append(
                         RegistryRowRecord(
                             id=r[0],
@@ -216,7 +251,7 @@ def _load_active_registry_data(
                             row_no=r[3],
                             crop=r[4],
                             pest=r[5],
-                            ingredient=r[6],
+                            ingredient=ingredient,
                             formulation=r[7],
                             percent=r[8],
                             dose_ai_g_per_ha=r[9],
@@ -234,10 +269,11 @@ def _load_active_registry_data(
                 select id, source_id, ingredient, crop, status, notification_ref,
                        effective_on, note, page, verified_at
                 from ban_rule
-                where source_id = %s and lower(ingredient) = lower(%s)
+                where source_id = %s
                 """,
-                (ban_source_id, ingredient),
+                (ban_source_id,),
             )
+            wanted_ban = canonical_ingredient(ingredient)
             for b in cur.fetchall():
                 bans.append(
                     BanRuleRecord(
@@ -245,7 +281,9 @@ def _load_active_registry_data(
                         source_id=b[1],
                         source_list="CIB&RC banned",
                         source_as_on=ban_as_on,
-                        ingredient=b[2],
+                        ingredient=ingredient
+                        if canonical_ingredient(b[2]) == wanted_ban
+                        else canonical_ingredient(b[2]),
                         crop=b[3],
                         status=b[4],
                         notification_ref=b[5],
@@ -343,7 +381,7 @@ def _load_aliases_and_ingredients(
         )
         for (ing,) in cur.fetchall():
             if ing:
-                ingredients.add(ing)
+                ingredients.add(canonical_ingredient(ing))
         cur.execute(
             """
             select distinct lower(br.ingredient)
@@ -354,25 +392,33 @@ def _load_aliases_and_ingredients(
         )
         for (ing,) in cur.fetchall():
             if ing:
-                ingredients.add(ing)
+                ingredients.add(canonical_ingredient(ing))
     return aliases, sorted(ingredients)
 
 
-def _load_crop_pests(conn: psycopg.Connection, crop: str) -> list[str]:
+def _load_crop_pests(
+    conn: psycopg.Connection, crop: str, ingredient: str | None = None
+) -> list[str]:
+    """Pests listed on this crop, narrowed to one ingredient when it has rows."""
+    wanted = canonical_ingredient(ingredient) if ingredient else None
     pests: set[str] = set()
+    own: set[str] = set()
     with conn.cursor() as cur:
         cur.execute(
             """
-            select distinct rr.pest
+            select distinct rr.pest, rr.ingredient
             from registry_row rr
             join registry_source rs on rs.id = rr.source_id
             where rs.active = true and rr.verified_at is not null and lower(rr.crop) = lower(%s)
             """,
             (crop,),
         )
-        for (pest_cell,) in cur.fetchall():
+        for pest_cell, row_ingredient in cur.fetchall():
             for p in split_pests(pest_cell):
                 pests.add(p)
+                if wanted and canonical_ingredient(row_ingredient) == wanted:
+                    own.add(p)
+    pests = own or pests
     return sorted(pests)
 
 
@@ -396,7 +442,7 @@ def registry_check(
     lang: str = Query(default="en", pattern="^(mr|hi|en)$"),
     _user: dict[str, Any] = Depends(require_user),
 ) -> dict[str, Any]:
-    crop = normalize_crop(crop)
+    crop = _spoken_crop(product) or normalize_crop(crop)
     with get_conn() as conn:
         aliases, known_ingredients = _load_aliases_and_ingredients(conn)
         in_text = extract_products_from_text(
@@ -444,8 +490,9 @@ def ask_typed(
     if not user_id:
         raise HTTPException(status_code=401, detail="Invalid token subject")
 
-    crop = normalize_crop(body.crop or "")
     product = (body.text or "").strip().lower()
+    spoken = None if body.session_id else _spoken_crop(product)
+    crop = spoken or normalize_crop(body.crop or "")
     pest = body.pest
     formulation = body.formulation
 
@@ -474,7 +521,8 @@ def ask_typed(
                             status_code=400,
                             detail="Session expired; please start a new question",
                         )
-                crop = crop or slots.get("crop", "")
+                # The session remembers the crop the question was about.
+                crop = slots.get("crop", "") or crop
                 product = slots.get("product", "") or product
                 pest = pest or slots.get("pest")
                 formulation = formulation or slots.get("formulation")
@@ -566,8 +614,16 @@ def ask_typed(
                 if matches and matches[0].source in ("exact_alias", "exact_ingredient"):
                     canonical_product = matches[0].ingredient
                     formulation = formulation or matches[0].formulation
-                elif matches and not body.session_id:
-                    cand = matches[0].ingredient
+                elif not body.session_id and (
+                    cand := matches[0].ingredient
+                    if matches
+                    else suggest_ingredient(
+                        product,
+                        known_ingredients,
+                        settings.llm_url,
+                        settings.names_url,
+                    )
+                ):
                     with conn.cursor() as cur:
                         expires = datetime.now(timezone.utc) + timedelta(minutes=15)
                         cur.execute(
@@ -661,12 +717,12 @@ def ask_typed(
                             "type": "verdict",
                             "verdict": payload,
                             "spoken_text": spoken_text,
-                            "speech": {"audio_key": None},
+                            "speech": _speech_ref(conn, body.lang, spoken_text),
                         }
                     )
 
             tpl = load_templates(body.lang)
-            crop_pests = _load_crop_pests(conn, crop)
+            crop_pests = _load_crop_pests(conn, crop, canonical_product)
             choices = [{"id": p, "label": p} for p in crop_pests]
             choices.append({"id": "other_or_not_sure", "label": "Other / Not sure"})
             with conn.cursor() as cur:
@@ -692,6 +748,7 @@ def ask_typed(
                     "type": "question",
                     "session_id": sid,
                     "ask": "pest",
+                    "crop": crop,
                     "prompt": tpl["ask_pest"],
                     "choices": choices,
                     "speech": {"audio_key": None},
@@ -785,7 +842,7 @@ def ask_typed(
                     "verdict_id": vid,
                     "contacts": _load_contacts(conn, district),
                     "spoken_text": spoken_text,
-                    "speech": {"audio_key": None},
+                    "speech": _speech_ref(conn, body.lang, spoken_text),
                 }
             )
 
@@ -794,7 +851,7 @@ def ask_typed(
                 "type": "verdict",
                 "verdict": payload,
                 "spoken_text": spoken_text,
-                "speech": {"audio_key": None},
+                "speech": _speech_ref(conn, body.lang, spoken_text),
             }
         )
 
@@ -928,12 +985,25 @@ async def photo_packet(
         raise HTTPException(status_code=413, detail="Image exceeds 5 MB limit")
     if not is_valid_image_magic(data):
         raise HTTPException(status_code=400, detail="Unsupported or invalid image file")
-    return _ok({"candidates": []})
+    text, problem = await run_in_threadpool(read_packet, data)
+    if problem:
+        return _ok({"candidates": [], "problem": problem})
+    candidates = await run_in_threadpool(_packet_candidates, text)
+    return _ok({"candidates": candidates, "problem": None if candidates else "no_match"})
+
+
+def _packet_candidates(text: str) -> list[dict[str, Any]]:
+    """Listed products named in the packet text. The farmer confirms before any check."""
+    with get_conn() as conn:
+        aliases, known = _load_aliases_and_ingredients(conn)
+    found = extract_products_from_text(text, aliases, known)
+    return [{"ingredient": c.ingredient, "formulation": c.formulation} for c in found[:3]]
 
 
 @app.post("/photo/crop")
 async def photo_crop(
     image: UploadFile = File(...),
+    crop: str | None = Form(default=None),
     _user: dict[str, Any] = Depends(require_user),
 ) -> dict[str, Any]:
     data = await image.read(MAX_IMAGE_BYTES + 1)
@@ -941,7 +1011,7 @@ async def photo_crop(
         raise HTTPException(status_code=413, detail="Image exceeds 5 MB limit")
     if not is_valid_image_magic(data):
         raise HTTPException(status_code=400, detail="Unsupported or invalid image file")
-    return _ok({"state": "not_sure", "items": []})
+    return _ok(await run_in_threadpool(classify_leaf, data, crop))
 
 
 @app.get("/guidance")

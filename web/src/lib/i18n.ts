@@ -101,6 +101,7 @@ export interface Dictionary {
   notApprovedTitle: string;
   unknownTitle: string;
   approxDose: string;
+  labelText: string;
   waitingPeriod: string;
   waitingUnknown: string;
   days: string;
@@ -316,6 +317,7 @@ const EN: Dictionary = {
   notApprovedTitle: "Not approved for this crop",
   unknownTitle: "We could not verify this",
   approxDose: "Approx. dose / acre",
+  labelText: "As printed on the label",
   waitingPeriod: "Waiting period",
   waitingUnknown: "Waiting period unknown",
   days: "days",
@@ -491,6 +493,7 @@ const MR: Dictionary = {
   notApprovedTitle: "या पिकासाठी मंजूर नाही",
   unknownTitle: "आम्ही हे तपासू शकलो नाही",
   approxDose: "अंदाजे प्रमाण / एकर",
+  labelText: "लेबलवरील नोंद",
   waitingPeriod: "प्रतीक्षा कालावधी",
   waitingUnknown: "प्रतीक्षा कालावधी अज्ञात",
   days: "दिवस",
@@ -641,6 +644,7 @@ const HI: Dictionary = {
   notApprovedTitle: "इस फ़सल के लिए स्वीकृत नहीं",
   unknownTitle: "हम इसकी पुष्टि नहीं कर सके",
   approxDose: "अनुमानित मात्रा / एकड़",
+  labelText: "लेबल पर दर्ज",
   waitingPeriod: "प्रतीक्षा अवधि",
   waitingUnknown: "प्रतीक्षा अवधि अज्ञात",
   days: "दिन",

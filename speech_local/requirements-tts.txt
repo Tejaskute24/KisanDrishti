@@ -1,0 +1,5 @@
+# Indic Parler-TTS, used only by tts_pregenerate.py (its own venv).
+torch==2.9.1
+git+https://github.com/huggingface/parler-tts.git
+psycopg[binary]
+protobuf>=7.36.1  # sentencepiece needs it; descript-audiotools asks for an older one but runs

@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { api } from "@/lib/api";
 import { cropLabel, districtLabel, pestLabel } from "@/lib/districts";
 import { formatLongDate, t } from "@/lib/i18n";
 import { speakBrowser, stopBrowserSpeech } from "@/lib/speech";
@@ -42,6 +43,7 @@ export function VerdictCard({
   lang,
   district,
   spokenText,
+  audioKey,
   contacts,
   allowLog = true,
   onLogSpray,
@@ -51,6 +53,7 @@ export function VerdictCard({
   lang: Lang;
   district: string;
   spokenText?: string;
+  audioKey?: string | null;
   contacts?: HelpContact[];
   allowLog?: boolean;
   onLogSpray?: () => void;
@@ -59,11 +62,26 @@ export function VerdictCard({
   const d = t(lang);
   const [speaking, setSpeaking] = useState(false);
 
-  const toggleSpeak = () => {
+  const player = useRef<HTMLAudioElement | null>(null);
+  useEffect(() => () => player.current?.pause(), []);
+
+  const toggleSpeak = async () => {
     if (speaking) {
       stopBrowserSpeech();
+      player.current?.pause();
       setSpeaking(false);
       return;
+    }
+    if (audioKey) {
+      const blob = await api.audio(audioKey).catch(() => null);
+      if (blob) {
+        const audio = new Audio(URL.createObjectURL(blob));
+        audio.onended = () => setSpeaking(false);
+        player.current = audio;
+        setSpeaking(true);
+        await audio.play().catch(() => setSpeaking(false));
+        return;
+      }
     }
     const text = spokenText || verdictSummaryText(verdict, lang);
     speakBrowser(text, lang, {
@@ -137,7 +155,9 @@ export function VerdictCard({
       : status === "restricted"
       ? verdict.ban?.note || "Use is restricted under the notification."
       : status === "not_approved"
-      ? `This label does not cover ${cropLabel(verdict.crop, lang).toLowerCase()}.`
+      ? verdict.reason === "pest_not_listed"
+        ? `Listed for ${cropLabel(verdict.crop, lang).toLowerCase()}, but not against this pest.`
+        : `This label does not cover ${cropLabel(verdict.crop, lang).toLowerCase()}.`
       : "We could not match this formulation to a verified entry.";
 
   const hasDose =
@@ -173,7 +193,7 @@ export function VerdictCard({
           <div>
             {doseText && (
               <div className="kd-rule-row">
-                <span>{d.approxDose}</span>
+                <span>{verdict.dose?.product_per_acre_approx != null ? d.approxDose : d.labelText}</span>
                 <b>{doseText}</b>
               </div>
             )}

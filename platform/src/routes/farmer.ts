@@ -5,6 +5,7 @@ import { getPool } from "../lib/db.js";
 import { revalidateVerdicts } from "../lib/engine.js";
 import { asyncHandler, dateOnlySchema, formatDateOnly, uuidSchema } from "../lib/http.js";
 import { requireAuth, requireRole, type AuthenticatedRequest } from "../middleware/auth.js";
+import { selectAlerts, type Bulletin } from "../services/alerts.js";
 import { computeHarvest } from "../services/harvest.js";
 
 const patchMeSchema = z
@@ -287,13 +288,13 @@ export function createFarmerRouter(config: PlatformConfig): Router {
   router.get("/alerts", auth, requireRole("farmer"), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const pool = getPool(config);
     const today = getToday(config);
-    const userRes = await pool.query<{ district: string | null }>(
-      `select district from app_user where id = $1`,
+    const userRes = await pool.query<{ district: string | null; lang: string }>(
+      `select district, lang from app_user where id = $1`,
       [req.user!.id]
     );
     const district = userRes.rows[0]?.district;
     const alertsRes = district
-      ? await pool.query(
+      ? await pool.query<Bulletin>(
           `select kind, source, district, crop, pest, body, url, issued_on::text as issued_on, valid_to::text as valid_to, is_sample
            from bulletin
            where lower(district) = lower($1)
@@ -302,12 +303,28 @@ export function createFarmerRouter(config: PlatformConfig): Router {
            order by issued_on desc`,
           [district, today]
         )
-      : { rows: [] };
+      : { rows: [] as Bulletin[] };
+    const cropsRes = await pool.query<{ crop: string }>(
+      `select s.crop from crop_season s join field f on f.id = s.field_id
+       where f.user_id = $1 and s.closed_on is null`,
+      [req.user!.id]
+    );
+    const spraysRes = await pool.query<{ sprayed_on: string }>(
+      `select sprayed_on::text as sprayed_on from spray_log
+       where user_id = $1 and corrected_at is null and sprayed_on >= ($2::date - 14)`,
+      [req.user!.id, today]
+    );
+    const alerts = selectAlerts(
+      alertsRes.rows,
+      cropsRes.rows.map((r) => r.crop),
+      spraysRes.rows.map((r) => r.sprayed_on),
+      userRes.rows[0]?.lang ?? "mr"
+    );
     const noticesRes = await pool.query(
       `select kind, spray_id, created_at from notice where user_id = $1 order by created_at desc`,
       [req.user!.id]
     );
-    res.json({ ok: true, data: { alerts: alertsRes.rows, notices: noticesRes.rows } });
+    res.json({ ok: true, data: { alerts, notices: noticesRes.rows } });
   }));
 
   router.get("/help", auth, requireRole("farmer"), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {

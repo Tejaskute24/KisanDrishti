@@ -120,7 +120,8 @@ def render_verdict_speech(lang: str, verdict: dict) -> str:
                 .strip()
             )
     elif status == "not_approved":
-        text = tpl["not_approved"].format(ingredient=ingredient, crop=crop)
+        key = "not_for_pest" if verdict.get("reason") == "pest_not_listed" else "not_approved"
+        text = tpl[key].format(ingredient=ingredient, crop=crop)
     else:
         text = tpl["unknown"]
 
