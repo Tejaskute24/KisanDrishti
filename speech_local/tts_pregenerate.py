@@ -5,7 +5,11 @@ sentences are generated once and stored in the engine's tts_cache table. The
 engine returns their key with the answer; anything not stored is read aloud by
 the browser voice.
 
-    python tts_pregenerate.py --file sentences.txt --lang mr
+    python tts_pregenerate.py --file sentences.tsv --lang mr
+
+Each line is "answer sentence<TAB>what to say". The first part is exactly what
+the engine returns; the second is plain Devanagari without figures, because the
+model garbles digits and English words. Numbers stay on the answer card.
 
 Needs requirements-tts.txt and access to ai4bharat/indic-parler-tts.
 DATABASE_URL comes from the environment.
@@ -18,6 +22,7 @@ import hashlib
 import io
 import os
 import pathlib
+import re
 import time
 import wave
 
@@ -33,6 +38,11 @@ VOICES = {
 def cache_key(lang: str, text: str, voice: str = "default") -> str:
     """Same as app.speech.provider.tts_cache_key in the engine."""
     return hashlib.sha256(f"{lang}|{text}|{voice}".encode()).hexdigest()
+
+
+def speakable(text: str) -> bool:
+    """No Latin letters and no figures in any script."""
+    return bool(text) and not re.search(r"[A-Za-z0-9०-९]", text)
 
 
 def to_wav(samples: object, rate: int) -> bytes:
@@ -60,7 +70,16 @@ def main() -> int:
     from transformers import AutoTokenizer
 
     lines = args.file.read_text(encoding="utf-8").splitlines()
-    sentences = [s.strip() for s in lines if s.strip()]
+    sentences = []
+    for line in lines:
+        if not line.strip():
+            continue
+        answer, _, say = line.partition("\t")
+        say = say.strip() or answer.strip()
+        if speakable(say):
+            sentences.append((answer.strip(), say))
+        else:
+            print("skipped, has figures or English:", say[:60])
 
     model = ParlerTTSForConditionalGeneration.from_pretrained(MODEL).eval()
     tokenizer = AutoTokenizer.from_pretrained(MODEL)
@@ -68,8 +87,8 @@ def main() -> int:
     description = style(VOICES[args.lang], return_tensors="pt")
 
     with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
-        for text in sentences:
-            key = cache_key(args.lang, text)
+        for answer, text in sentences:
+            key = cache_key(args.lang, answer)
             if conn.execute(
                 "select 1 from tts_cache where key = %s", (key,)
             ).fetchone():
