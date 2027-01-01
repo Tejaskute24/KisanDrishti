@@ -445,7 +445,44 @@ function AskInner() {
               setSelectedSeasonId(fields.find((f) => f.season?.crop === e.target.value)?.season?.id);
             }}
           >
-            {["soybean", "onion"].map((c) => (
+            {[
+              "soybean",
+              "onion",
+              "apple",
+              "banana",
+              "ber",
+              "brinjal",
+              "cardamom",
+              "castor",
+              "cauliflower",
+              "chickpea",
+              "chilli",
+              "citrus",
+              "cotton",
+              "grape",
+              "groundnut",
+              "guava",
+              "jute",
+              "maize",
+              "mango",
+              "okra",
+              "pea",
+              "pomegranate",
+              "potato",
+              "radish",
+              "rice",
+              "sorghum",
+              "sugarcane",
+              "sunflower",
+              "tapioca",
+              "tea",
+              "tobacco",
+              "tomato",
+              "tur",
+              "turnip",
+              "vegetables",
+              "wheat",
+            ].map((c) => (
               <option key={c} value={c}>
                 {cropLabel(c, lang)}
               </option>
