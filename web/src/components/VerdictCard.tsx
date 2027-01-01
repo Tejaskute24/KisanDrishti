@@ -158,6 +158,8 @@ export function VerdictCard({
       ? verdict.reason === "pest_not_listed"
         ? `Listed for ${cropLabel(verdict.crop, lang).toLowerCase()}, but not against this pest.`
         : `This label does not cover ${cropLabel(verdict.crop, lang).toLowerCase()}.`
+      : verdict.reason === "crop_not_covered"
+      ? `No verified pesticide label data is loaded for ${cropLabel(verdict.crop, lang)} yet. Currently verified crops: Soybean and Onion.`
       : "We could not match this formulation to a verified entry.";
 
   const hasDose =
