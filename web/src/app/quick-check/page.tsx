@@ -165,8 +165,42 @@ export default function QuickCheckPage() {
                 value={crop}
                 onChange={(e) => setCrop(e.target.value)}
               >
-                <option value="onion">Onion</option>
                 <option value="soybean">Soybean</option>
+                <option value="onion">Onion</option>
+                <option value="apple">Apple</option>
+                <option value="banana">Banana</option>
+                <option value="ber">Ber</option>
+                <option value="brinjal">Brinjal</option>
+                <option value="cardamom">Cardamom</option>
+                <option value="castor">Castor</option>
+                <option value="cauliflower">Cauliflower</option>
+                <option value="chickpea">Chickpea</option>
+                <option value="chilli">Chilli</option>
+                <option value="citrus">Citrus</option>
+                <option value="cotton">Cotton</option>
+                <option value="grape">Grape</option>
+                <option value="groundnut">Groundnut</option>
+                <option value="guava">Guava</option>
+                <option value="jute">Jute</option>
+                <option value="maize">Maize</option>
+                <option value="mango">Mango</option>
+                <option value="okra">Okra (Bhindi)</option>
+                <option value="pea">Pea</option>
+                <option value="pomegranate">Pomegranate</option>
+                <option value="potato">Potato</option>
+                <option value="radish">Radish</option>
+                <option value="rice">Rice (Paddy)</option>
+                <option value="sorghum">Sorghum (Jowar)</option>
+                <option value="sugarcane">Sugarcane</option>
+                <option value="sunflower">Sunflower</option>
+                <option value="tapioca">Tapioca</option>
+                <option value="tea">Tea</option>
+                <option value="tobacco">Tobacco</option>
+                <option value="tomato">Tomato</option>
+                <option value="tur">Tur (Pigeon Pea)</option>
+                <option value="turnip">Turnip</option>
+                <option value="vegetables">Vegetables</option>
+                <option value="wheat">Wheat</option>
               </select>
               <span className="kd-input-icon">
                 <ChevronDownIcon />
