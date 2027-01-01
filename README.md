@@ -58,14 +58,14 @@ flowchart LR
   - `speech/`: `transcribe()` / `synthesise()` interface (`off` and `remote` modes).
   - `templates/`: Spoken sentence templates (`mr`, `hi`, `en`) + `number_check` + clean numeric dose speech.
   - `vision/`: Image validation (size, magic bytes, blur) and packet OCR stub/hook.
-  - `scripts/`: Idempotent CLI tools (`apply_migrations.py`, `load_registry.py`, `load_bans_and_contacts.py`, `load_aliases.py`, `load_bulletins.py`, `eval_50.py`).
-  - Routes: `/health`, `/registry/check`, `/ask`, `/ask/audio`, `/photo/packet`, `/photo/crop`, `/guidance`, `/audio/{key}`, `/internal/revalidate`.
+  - `scripts/`: Idempotent CLI tools (`apply_migrations.py`, `load_registry.py`, `load_bans_and_contacts.py`, `load_aliases.py`, `load_bulletins.py`, `load_advisory.py`, `extract_mup_draft.py`, `eval_50.py`).
+  - Routes: `/health`, `/registry/coverage`, `/registry/check`, `/registry/options`, `/registry/by-pest`, `/ask`, `/ask/audio`, `/photo/packet`, `/photo/crop`, `/guidance`, `/audio/{key}`, `/internal/revalidate`.
 - **`platform/`** — Node.js + Express (TypeScript strict) service:
   - EdDSA JWT auth, device signup/login, invite-only `POST /auth/org/signup` (requires `join_code`), refresh token rotation with reuse revocation, `express-rate-limit` on `/auth/*`, configurable `TRUST_PROXY_HOPS`.
   - Fields, crop seasons, spray logs (concurrent-safe `client_key` idempotency), server-side harvest date calculation, batched engine revalidation.
   - `asyncHandler` error handling, UUID & real-date validation (`YYYY-MM-DD` with `::text` queries to avoid timezone shift).
   - Alerts, notices, help contacts, lots, lot sharing/consent, organisation views, `DELETE /me`.
-- **`web/`** — Next.js App Router web app & dashboard (farmer pages: Home, Ask, Quick Check, Fields, Spray Log, Harvest, Alerts, Lots, Help, Settings; FPO/buyer org pages: Overview, Lots, Lot Detail, Members; offline service worker, Web Speech API helper, 3D/lite landing experiences).
+- **`web/`** — Next.js App Router web app & dashboard (farmer pages: Home, Ask, Quick Check, Fields, Spray Log, Harvest, Alerts, Lots, Help, Settings; FPO/buyer org pages: Overview, Lots, Lot Detail, Members; 36-crop dropdowns with `en`/`mr`/`hi` labels, dynamic `GET /registry/coverage` ordering and `not verified yet` indicators, offline service worker, Web Speech API helper, 3D/lite landing experiences).
 - **`mobile/`** — Expo (React Native) farmer app foundation (theme tokens, i18n `mr`/`hi`/`en`, session state machine, `expo-speech`).
 - **`speech_local/`** — Optional local `faster-whisper` STT server scaffold (`127.0.0.1` only).
 
@@ -76,6 +76,7 @@ flowchart LR
   - `banned` (`as_on=2026-10-31`, `active=true`, `ban_list_complete=true`) — **93** verified `ban_rule` rows.
   - `use` (`as_on=2026-09-30`, `active=true`) — **163** verified `registry_row` rows (`soybean` & `onion`, verified against the 3 CIB&RC MUP PDFs).
 - `crop_coverage`: `soybean` and `onion` marked `complete=true`.
+- `data/registry/use_all_crops_draft.csv` & `data/registry/review/*_review.csv`: **2,137** draft rows extracted across **31** additional crops from the 3 official CIB&RC MUP PDFs (`30.09.2026`), all with `verified_by` / `verified_at` left **blank** for human review (`radish`, `turnip`, and `vegetables` have 0 matches in the 3 PDFs).
 - `data/registry/restricted_crops.csv`: crop-specific restriction mappings for `chlorpyrifos`, `dazomet`, `malathion`, `mancozeb`, `oxyfluorfen`, and `quinalphos`.
 - `data/registry/brand_aliases_approved.csv`: approved aliases (incl. reviewed Marathi aliases); `data/registry/brand_aliases_proposed.csv` (186 rows, `checked_by` empty) remains pending review and is not loaded.
 - `help_contact`: **17** KVK contact rows.
