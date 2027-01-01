@@ -1,33 +1,4 @@
-# Task: clear "No verified pesticide label data is loaded" for all remaining crops
-
-The message still appears in the live app. Earlier work may be partly done, so find where it stopped before changing anything.
-
-## 1. Report the current state (read-only)
-- Production database: active `use` source, `registry_row` counts per crop, `crop_coverage` rows.
-- Repo: does `use_all_crops_draft.csv` or a review sheet exist, and which rows have `verified_by` filled by me?
-- Deployment: do the live engine (Render) and web app (Vercel) run the latest commit?
-- A table of every Ask dropdown crop: no draft / drafted / verified / loaded / live.
-
-## 2. Finish each crop from where it stopped
-- **No draft:** extract from the three official CIB&RC MUP PDFs with `engine/app/scripts/extract_mup_draft.py`. Check for missed or skipped rows, crops sharing a cell, and doses not printed per hectare (keep those only in `dose_text`).
-- **Drafted:** give me a review sheet per crop (PDF, page, product, pest, dose and waiting period as printed, flags). Then stop and wait.
-- **Verified:** load it (step 3).
-- **Loaded but not live:** find out why (query, coverage or deployment) and fix that.
-- **No rows in any PDF:** leave it "not verified" and list it for me.
-
-## 3. Loading
-- One cumulative CSV: soybean, onion and every verified crop. `--activate` replaces the previous source.
-- `(page, row_no, pest)` must be unique across the file.
-- Test database first, and compare per-crop counts. `--complete-crops` lists only fully verified crops.
-- Show me the production command and wait for my approval.
-
-## Rules
-- Never invent doses, waiting periods or products, or copy them between crops.
-- Never fill `verified_by` or `verified_at` yourself.
-- Do not change the verdict logic or hide this message to make the error go away.
-
-## Done when
-Each loaded crop returns a verified answer in the live app for a product and pest from its reviewed rows. Show the actual responses, and list the crops still uncovered with the reason."""CLI loader for verified CIB&RC registry CSV files into PostgreSQL.
+"""CLI loader for verified CIB&RC registry CSV files into PostgreSQL.
 
 Refuses to load if the provided SHA-256 does not match the actual file hash.
 Never sets verified_at unless verified_by is present in the CSV row.
