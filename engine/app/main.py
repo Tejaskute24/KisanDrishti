@@ -540,6 +540,88 @@ def registry_options(
         )
 
 
+@app.get("/registry/by-pest")
+def registry_by_pest(
+    crop: str = Query(..., min_length=1),
+    pest: str = Query(..., min_length=1),
+    _user: dict[str, Any] = Depends(require_user),
+) -> dict[str, Any]:
+    """Neutral lookup: list verified CIB&RC-registered products for a crop + exact pest.
+
+    Does not rank or recommend a 'best' product. Excludes banned or crop-restricted ingredients.
+    """
+    crop = normalize_crop(crop)
+    wanted_pest = pest.strip().lower()
+    with get_conn() as conn, conn.cursor() as cur:
+        cur.execute(
+            "select id, list_kind, as_on from registry_source where active = true"
+        )
+        use_source_id = None
+        use_as_on = None
+        ban_source_id = None
+        for sid, kind, as_on in cur.fetchall():
+            if kind == "use":
+                use_source_id = sid
+                use_as_on = as_on
+            elif kind == "banned":
+                ban_source_id = sid
+
+        if use_source_id is None:
+            return _ok({"crop": crop, "pest": wanted_pest, "items": []})
+
+        blocked: set[str] = set()
+        if ban_source_id is not None:
+            cur.execute(
+                """
+                select ingredient, crop from ban_rule
+                where source_id = %s and verified_at is not null
+                  and status in ('banned', 'restricted')
+                """,
+                (ban_source_id,),
+            )
+            for b_ing, b_crop in cur.fetchall():
+                if b_crop is None or normalize_crop(b_crop) == crop:
+                    blocked.add(canonical_ingredient(b_ing))
+
+        cur.execute(
+            """
+            select ingredient, formulation, pest, dose_text, wait_days, page, row_no
+            from registry_row
+            where source_id = %s and verified_at is not null and lower(crop) = lower(%s)
+            order by lower(ingredient), lower(formulation)
+            """,
+            (use_source_id, crop),
+        )
+        items: list[dict[str, Any]] = []
+        seen: set[tuple[str, str]] = set()
+        for ing, form, pest_cell, dose_text, wait_days, page, row_no in cur.fetchall():
+            if wanted_pest not in split_pests(pest_cell):
+                continue
+            canon = canonical_ingredient(ing)
+            if canon in blocked:
+                continue
+            key = (canon, str(form).strip().lower())
+            if key in seen:
+                continue
+            seen.add(key)
+            items.append(
+                {
+                    "ingredient": canon,
+                    "formulation": form,
+                    "dose_text": dose_text,
+                    "wait_days": wait_days,
+                    "source": {
+                        "list": "CIB&RC use",
+                        "as_on": use_as_on.isoformat() if use_as_on else None,
+                        "page": page,
+                        "row": row_no,
+                    },
+                }
+            )
+
+        return _ok({"crop": crop, "pest": wanted_pest, "items": items})
+
+
 class AskJsonRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     text: str | None = None
