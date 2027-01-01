@@ -86,6 +86,33 @@ def _parse_yes_no(answer: str | None) -> str | None:
     return None
 
 
+_DISCOVERY_MARKERS = (
+    "what pest",
+    "which pest",
+    "what pesticide",
+    "which pesticide",
+    "what spray",
+    "which spray",
+    "what product",
+    "which product",
+    "what to use",
+    "what should i use",
+    "what to spray",
+    "what should i spray",
+    "कोणते औषध",
+    "कोणती कीड",
+    "कशासाठी औषध",
+    "कौन सी दवा",
+    "कौन सा कीटनाशक",
+    "क्या छिड़कें",
+)
+
+
+def _is_product_discovery_question(text: str) -> bool:
+    low = " ".join((text or "").strip().lower().split())
+    return any(marker in low for marker in _DISCOVERY_MARKERS)
+
+
 def _confirm_prompt(lang: str, candidate: str) -> tuple[str, list[dict[str, str]]]:
     if lang == "mr":
         return f"तुम्हाला {candidate} म्हणायचे आहे का?", [
@@ -832,6 +859,36 @@ def ask_typed(
             if len(in_text) == 1:
                 canonical_product = in_text[0].ingredient
                 formulation = formulation or in_text[0].formulation
+            elif _is_product_discovery_question(product):
+                crop_pests = _load_crop_pests(conn, crop)
+                if crop_pests:
+                    tpl = load_templates(body.lang)
+                    choices = [
+                        {"id": p, "label": p} for p in crop_pests[:20]
+                    ] + [{"id": "other_or_not_sure", "label": "Other / Not sure"}]
+                    return _ok(
+                        {
+                            "type": "question",
+                            "session_id": str(body.session_id) if body.session_id else None,
+                            "ask": "pest",
+                            "crop": crop,
+                            "prompt": tpl.get("which_pest", "Which pest are you targeting?"),
+                            "choices": choices,
+                            "speech": {"audio_key": None},
+                        }
+                    )
+                contacts = _load_contacts(conn, _load_user_district(conn, str(user_id)))
+                return _ok(
+                    {
+                        "type": "needs_human",
+                        "reason": "crop_not_covered",
+                        "heard": crop,
+                        "contacts": contacts,
+                        "verdict_id": None,
+                        "spoken_text": f"No verified pesticide label rows are loaded for {crop} yet. Please check with your local KVK.",
+                        "speech": {"audio_key": None},
+                    }
+                )
             else:
                 matches = match_product(
                     product, aliases, known_ingredients, lang=body.lang
