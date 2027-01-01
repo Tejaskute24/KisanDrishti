@@ -179,10 +179,10 @@ def extract_all() -> tuple[int, dict[str, int]]:
                     dose_text = (
                         f"Crop: {current_crop}. Target: {pest}. "
                         f"Product: {current_product}. "
-                        f"a.i./ha as printed: {ai_raw or '-'}. "
-                        f"Formulation/ha as printed: {form_raw or '-'}. "
-                        f"Water/dilution: {water_raw or '-'}. "
-                        f"Waiting period: {wait_raw or '-'}."
+                        f"As printed: a.i. {ai_raw or '-'}; "
+                        f"formulation {form_raw or '-'}; "
+                        f"water/dilution {water_raw or '-'}; "
+                        f"waiting period {wait_raw or '-'}."
                     )
 
                     row_no += 1
