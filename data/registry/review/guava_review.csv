@@ -1,0 +1,3 @@
+flags,page,row_no,crop,pest,ingredient,formulation,percent,dose_ai_g_per_ha,dose_product_per_ha,dose_product_unit,dose_text,wait_days,verified_by,verified_at,source_doc
+non_ha_dose;wait_unknown,19,1221,guava,Fruit rot,Mancozeb,Mancozeb 75% WP,,,,,Crop: guava. Target: Fruit rot. Product: Mancozeb 75% WP. a.i./ha as printed: 15g/tree. Formulation/ha as printed: 20g/tree. Water/dilution: -. Waiting period: 10Ltr..,,,,MUP fungicides 30.09.2026
+non_ha_dose;wait_unknown,43,1430,guava,Fruit rot,Zineb,Zineb 75%WP,,,,,Crop: guava. Target: Fruit rot. Product: Zineb 75%WP. a.i./ha as printed: 1.125- 1.5KG. Formulation/ha as printed: 1.5-2KG. Water/dilution: 750-1000 Lt. Waiting period: -.,,,,MUP fungicides 30.09.2026

@@ -1,0 +1,2 @@
+flags,page,row_no,crop,pest,ingredient,formulation,percent,dose_ai_g_per_ha,dose_product_per_ha,dose_product_unit,dose_text,wait_days,verified_by,verified_at,source_doc
+non_ha_dose;wait_unknown,5,1051,tapioca,Set rot,Carbendazim,Carbendazim 50%WP,,,1,,Crop: tapioca. Target: Set rot. Product: Carbendazim 50%WP. a.i./ha as printed: 0.5gm. Formulation/ha as printed: 1. Water/dilution: 1. Waiting period: -.,,,,MUP fungicides 30.09.2026
