@@ -288,7 +288,7 @@ const EN: Dictionary = {
   orTypeQuestion: "Or type your question",
   enterCropAndProduct: "Enter crop and product",
   coverageNote:
-    "Verified uses cover soybean and onion. You can also ask about a banned product.",
+    "Verified label uses apply only to covered crops. You can also ask about a banned product on any crop.",
   typeTitle: "Type your question",
   cropAndProduct: "Crop and product",
   typeHint: "Include the pest and formulation if you know them.",
@@ -464,7 +464,7 @@ const MR: Dictionary = {
   orTypeQuestion: "किंवा प्रश्न टाइप करा",
   enterCropAndProduct: "पीक आणि औषधाचे नाव लिहा",
   coverageNote:
-    "नोंदणी यादी सध्या सोयाबीन आणि कांद्यासाठी उपलब्ध आहे. बंदी असलेली औषधेही विचारू शकता.",
+    "पडताळलेली नोंदणी यादी फक्त समाविष्ट पिकांसाठी लागू आहे. कोणत्याही पिकासाठी बंदी असलेल्या औषधाबद्दल विचारू शकता.",
   typeTitle: "प्रश्न लिहा",
   cropAndProduct: "पीक आणि औषध",
   typeHint: "माहित असल्यास कीड आणि प्रकार (EC/WP) लिहा.",
@@ -615,7 +615,7 @@ const HI: Dictionary = {
   orTypeQuestion: "या अपना सवाल टाइप करें",
   enterCropAndProduct: "फ़सल और दवा का नाम लिखें",
   coverageNote:
-    "पंजीकरण सूची अभी सोयाबीन और प्याज़ के लिए है। प्रतिबंधित दवाओं के बारे में भी पूछ सकते हैं।",
+    "सत्यापित पंजीकरण सूची केवल शामिल फसलों पर लागू होती है। किसी भी फसल के लिए प्रतिबंधित दवा के बारे में पूछ सकते हैं।",
   typeTitle: "अपना सवाल लिखें",
   cropAndProduct: "फ़सल और दवा",
   typeHint: "पता हो तो कीट और फ़ॉर्मूलेशन (EC/WP) लिखें।",

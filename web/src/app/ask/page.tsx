@@ -71,6 +71,7 @@ function AskInner() {
   const [savedOn, setSavedOn] = useState<string | null>(null);
   const [contacts, setContacts] = useState<HelpContact[]>([]);
   const [fields, setFields] = useState<FieldItem[]>([]);
+  const [coveredCrops, setCoveredCrops] = useState<string[] | null>(null);
   const [selectedSeasonId, setSelectedSeasonId] = useState<string | undefined>(
     undefined
   );
@@ -109,6 +110,10 @@ function AskInner() {
       .catch(() => {
         // leave default crop onion
       });
+    api
+      .registryCoverage()
+      .then((res) => setCoveredCrops(res.crops))
+      .catch(() => setCoveredCrops(null));
   }, [ready, role, previewMode, router]);
 
   // Honor explicit URL mode / sample query parameters
@@ -445,48 +450,65 @@ function AskInner() {
               setSelectedSeasonId(fields.find((f) => f.season?.crop === e.target.value)?.season?.id);
             }}
           >
-            {[
-              "soybean",
-              "onion",
-              "apple",
-              "banana",
-              "ber",
-              "brinjal",
-              "cardamom",
-              "castor",
-              "cauliflower",
-              "chickpea",
-              "chilli",
-              "citrus",
-              "cotton",
-              "grape",
-              "groundnut",
-              "guava",
-              "jute",
-              "maize",
-              "mango",
-              "okra",
-              "pea",
-              "pomegranate",
-              "potato",
-              "radish",
-              "rice",
-              "sorghum",
-              "sugarcane",
-              "sunflower",
-              "tapioca",
-              "tea",
-              "tobacco",
-              "tomato",
-              "tur",
-              "turnip",
-              "vegetables",
-              "wheat",
-            ].map((c) => (
-              <option key={c} value={c}>
-                {cropLabel(c, lang)}
-              </option>
-            ))}
+            {(() => {
+              const allCrops = [
+                "soybean",
+                "onion",
+                "apple",
+                "banana",
+                "ber",
+                "brinjal",
+                "cardamom",
+                "castor",
+                "cauliflower",
+                "chickpea",
+                "chilli",
+                "citrus",
+                "cotton",
+                "grape",
+                "groundnut",
+                "guava",
+                "jute",
+                "maize",
+                "mango",
+                "okra",
+                "pea",
+                "pomegranate",
+                "potato",
+                "radish",
+                "rice",
+                "sorghum",
+                "sugarcane",
+                "sunflower",
+                "tapioca",
+                "tea",
+                "tobacco",
+                "tomato",
+                "tur",
+                "turnip",
+                "vegetables",
+                "wheat",
+              ];
+              const coveredSet = new Set(coveredCrops ?? []);
+              const ordered = coveredCrops
+                ? [
+                    ...allCrops.filter((c) => coveredSet.has(c)),
+                    ...allCrops.filter((c) => !coveredSet.has(c)),
+                  ]
+                : allCrops;
+              const suffix =
+                lang === "mr"
+                  ? " (अजून पडताळणी नाही)"
+                  : lang === "hi"
+                  ? " (अभी सत्यापित नहीं)"
+                  : " (not verified yet)";
+              return ordered.map((c) => (
+                <option key={c} value={c}>
+                  {cropLabel(c, lang)}
+                  {coveredCrops && !coveredSet.has(c) ? suffix : ""}
+                </option>
+              ));
+            })()}
           </select>
 
           <section className="kd-section kd-surface-box dark" style={{ textAlign: "center", padding: "26px 19px" }}>
@@ -814,6 +836,7 @@ function AskInner() {
             spokenText={spokenText}
             audioKey={audioKey}
             contacts={contacts}
+            coveredCrops={coveredCrops ?? undefined}
             allowLog
             onLogSpray={handleLogFromVerdict}
             onAlreadySprayed={handleLogFromVerdict}
