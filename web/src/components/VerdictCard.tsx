@@ -45,6 +45,7 @@ export function VerdictCard({
   spokenText,
   audioKey,
   contacts,
+  coveredCrops,
   allowLog = true,
   onLogSpray,
   onAlreadySprayed,
@@ -55,6 +56,7 @@ export function VerdictCard({
   spokenText?: string;
   audioKey?: string | null;
   contacts?: HelpContact[];
+  coveredCrops?: string[];
   allowLog?: boolean;
   onLogSpray?: () => void;
   onAlreadySprayed?: () => void;
@@ -159,7 +161,9 @@ export function VerdictCard({
         ? `Listed for ${cropLabel(verdict.crop, lang).toLowerCase()}, but not against this pest.`
         : `This label does not cover ${cropLabel(verdict.crop, lang).toLowerCase()}.`
       : verdict.reason === "crop_not_covered"
-      ? `No verified pesticide label data is loaded for ${cropLabel(verdict.crop, lang)} yet. Currently verified crops: Soybean and Onion.`
+      ? coveredCrops && coveredCrops.length > 0
+        ? `No verified pesticide label data is loaded for ${cropLabel(verdict.crop, lang)} yet. Currently verified crops: ${coveredCrops.map((c) => cropLabel(c, lang)).join(", ")}.`
+        : `No verified pesticide label data is loaded for ${cropLabel(verdict.crop, lang)} yet.`
       : "We could not match this formulation to a verified entry.";
 
   const hasDose =

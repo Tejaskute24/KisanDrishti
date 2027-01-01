@@ -396,6 +396,13 @@ export const api = {
       signal,
     }),
 
+  registryCoverage: (signal?: AbortSignal) =>
+    request<{ crops: string[]; as_on: string | null }>(
+      ENGINE_URL,
+      "/registry/coverage",
+      { signal }
+    ),
+
   registryOptions: (
     params: { crop: string; product: string; lang: Lang },
     signal?: AbortSignal

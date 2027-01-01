@@ -474,6 +474,28 @@ def health() -> dict[str, Any]:
     )
 
 
+@app.get("/registry/coverage")
+def registry_coverage(
+    _user: dict[str, Any] = Depends(require_user),
+) -> dict[str, Any]:
+    """Return crops covered by the active 'use' registry source."""
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                select c.crop, s.as_on
+                from crop_coverage c
+                join registry_source s on s.id = c.source_id
+                where s.list_kind = 'use' and s.active = true and c.complete = true
+                order by c.crop
+                """
+            )
+            rows = cur.fetchall()
+    crops = [str(r[0]).lower() for r in rows]
+    as_on = rows[0][1].isoformat() if rows and rows[0][1] else None
+    return _ok({"crops": crops, "as_on": as_on})
+
+
 @app.get("/registry/check")
 def registry_check(
     crop: str = Query(..., min_length=1),
