@@ -904,7 +904,7 @@ def ask_typed(
                     {
                         "type": "needs_human",
                         "reason": "crop_not_covered",
-                        "heard": crop,
+                        "heard": "",
                         "contacts": contacts,
                         "verdict_id": None,
                         "spoken_text": f"No verified pesticide label rows are loaded for {crop} yet. Please check with your local KVK.",
