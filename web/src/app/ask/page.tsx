@@ -327,7 +327,11 @@ function AskInner() {
           return;
         }
         setErrorMsg(
-          err instanceof ApiError && err.code === "VALIDATION" ? err.message : d.errorGeneric
+          err instanceof ApiError && err.code === "VALIDATION"
+            ? err.message
+            : err instanceof ApiError
+            ? `${d.errorGeneric} (${err.code}${err.status ? ` ${err.status}` : ""})`
+            : d.errorGeneric
         );
         setStep("type");
       }

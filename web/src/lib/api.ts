@@ -63,7 +63,7 @@ async function doRefreshLocked(): Promise<string | null> {
   if (!session.refresh_token) return null;
 
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 15000);
+  const timer = setTimeout(() => ctrl.abort(), 45000);
   try {
     const res = await fetch(`${PLATFORM_URL}/auth/refresh`, {
       method: "POST",
@@ -118,7 +118,7 @@ async function request<T>(
   path: string,
   options: RequestInit & { auth?: boolean; timeoutMs?: number } = {}
 ): Promise<T> {
-  const { auth = true, timeoutMs = 15000, ...init } = options;
+  const { auth = true, timeoutMs = 45000, ...init } = options;
   const headers = new Headers(init.headers);
   if (!headers.has("Content-Type") && init.body && typeof init.body === "string") {
     headers.set("Content-Type", "application/json");
